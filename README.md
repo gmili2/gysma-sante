@@ -29,3 +29,8 @@ python3 -m http.server 8080   # puis http://localhost:8080
 ## Mise en ligne
 
 Copier les fichiers tels quels sur n'importe quel hébergement statique (cPanel, GitHub Pages, Netlify…).
+
+## Production
+
+https://gysma-sante.mygympro.club (cPanel Namecheap, derrière Cloudflare). Déployer : `./scripts/deploy.sh`
+(versionne automatiquement les CSS/JS pour vider le cache Cloudflare).
