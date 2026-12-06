@@ -1,0 +1,752 @@
+/* Gysma Santé : logique du site (toutes les pages).
+   Les contenus se modifient dans data.js (configuration, catalogue) et sessions.js (calendrier). */
+(() => {
+"use strict";
+
+/* ---------- Outils ---------- */
+const $ = (s, r = document) => r.querySelector(s);
+const $$ = (s, r = document) => [...r.querySelectorAll(s)];
+const PAGE = document.body.dataset.page || "";
+const norm = s => String(s).normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase();
+const slugify = s => norm(s).replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "");
+const esc = s => String(s).replace(/[&<>"']/g, c => ({ "&":"&amp;", "<":"&lt;", ">":"&gt;", '"':"&quot;", "'":"&#39;" }[c]));
+const cap = s => s.charAt(0).toUpperCase() + s.slice(1);
+const plural = (n, one, many) => n + " " + (n > 1 ? many : one);
+const NB = " ";
+const waLink = msg => "https://wa.me/" + WHATSAPP + "?text=" + encodeURIComponent(msg);
+const DEFAULT_MSG = "Bonjour Gysma Santé, je souhaite avoir des informations sur vos formations.";
+const reduceMotion = matchMedia("(prefers-reduced-motion: reduce)").matches;
+
+const store = {
+  get(k, d) { try { const v = JSON.parse(localStorage.getItem("gs_" + k)); return v ?? d; } catch { return d; } },
+  set(k, v) { try { localStorage.setItem("gs_" + k, JSON.stringify(v)); } catch { /* stockage indisponible */ } },
+  del(k) { try { localStorage.removeItem("gs_" + k); } catch { /* */ } }
+};
+
+const ICON = {
+  wa: '<svg class="wa-ico" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-wa"/></svg>',
+  pin: '<svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21s-7-6.1-7-11.5A7 7 0 0119 9.5C19 14.9 12 21 12 21z"/><circle cx="12" cy="9.5" r="2.5"/></svg>',
+  heart: '<svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 20s-7-4.4-7-10a4 4 0 017-2.6A4 4 0 0119 10c0 5.6-7 10-7 10z"/></svg>',
+  bell: '<svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 16V11a6 6 0 0112 0v5l2 2H4z"/><path d="M10 20a2 2 0 004 0"/></svg>',
+  clock: '<svg class="i" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8.5"/><path d="M12 7.5V12l3 2"/></svg>',
+  cal: '<svg class="i" viewBox="0 0 24 24" aria-hidden="true"><rect x="3.5" y="5" width="17" height="15" rx="2"/><path d="M3.5 10h17M8 3v4M16 3v4"/></svg>',
+  arrow: '<svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg>'
+};
+
+/* ---------- Dates ---------- */
+const MOIS = ["janvier","février","mars","avril","mai","juin","juillet","août","septembre","octobre","novembre","décembre"];
+const MOIS_C = ["janv.","févr.","mars","avr.","mai","juin","juil.","août","sept.","oct.","nov.","déc."];
+const JOURS = ["dim.","lun.","mar.","mer.","jeu.","ven.","sam."];
+const parseD = s => { const [y, m, d] = s.split("-").map(Number); return new Date(y, m - 1, d); };
+const sod = d => new Date(d.getFullYear(), d.getMonth(), d.getDate());
+const TODAY = sod(new Date());
+const daysUntil = d => Math.round((sod(d) - TODAY) / 864e5);
+const mKey = d => d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0");
+const mLabel = k => { const [y, m] = k.split("-").map(Number); return cap(MOIS[m - 1]) + " " + y; };
+const fmtDay = d => JOURS[d.getDay()] + " " + d.getDate() + " " + MOIS[d.getMonth()];
+const fmtShort = d => d.getDate() + " " + MOIS_C[d.getMonth()];
+function fmtRange(s) {
+  if (+s.d === +s.f) return fmtDay(s.d) + " " + s.d.getFullYear();
+  if (s.d.getMonth() === s.f.getMonth()) return "du " + s.d.getDate() + " au " + s.f.getDate() + " " + MOIS[s.f.getMonth()] + " " + s.f.getFullYear();
+  return "du " + s.d.getDate() + " " + MOIS[s.d.getMonth()] + " au " + s.f.getDate() + " " + MOIS[s.f.getMonth()] + " " + s.f.getFullYear();
+}
+const fmtPrice = s => s.prix.toLocaleString("fr-FR").replace(/\s/g, NB) + NB + "DH" + (s.prixNote ? NB + s.prixNote : "");
+function sessionLength(s) {
+  const n = Math.round((s.f - s.d) / 864e5) + 1;
+  if (n > 1) return n + " jours";
+  return s.type === "certification" ? "Rentrée" : "1 jour";
+}
+
+/* ---------- Données : formations et sessions ---------- */
+const FORMATIONS = [], BY_NAME = new Map(), BY_SLUG = new Map();
+CATALOGUE.forEach(g => g.items.forEach(name => {
+  const f = { name, slug: slugify(name), cat: g.id, catTitle: g.title,
+    level: AVANCE.includes(name) ? "avance" : "debutant", etab: ETAB_PAR_FORMATION[name] || "gysma" };
+  FORMATIONS.push(f); BY_NAME.set(name, f); BY_SLUG.set(f.slug, f);
+}));
+const LEVELS = { debutant: "Débutant", avance: "Avancé" };
+const ficheURL = f => "formation.html?f=" + f.slug;
+
+const ALL = SESSIONS.map(s => {
+  const fm = BY_NAME.get(s.formation);
+  if (!fm) { console.warn("Session ignorée : formation inconnue dans le catalogue →", s.formation); return null; }
+  const d = parseD(s.date), f = s.fin ? parseD(s.fin) : d;
+  return Object.assign({}, s, { fm, d, f, etab: s.etab || fm.etab, titre: s.titre || s.formation, month: mKey(d),
+    lim: s.limite ? parseD(s.limite) : new Date(d.getFullYear(), d.getMonth(), d.getDate() - 5),
+    id: slugify(s.date + " " + s.ville + " " + (s.titre || s.formation)) });
+}).filter(Boolean);
+const UPCOMING = ALL.filter(s => s.f >= TODAY).sort((a, b) => a.d - b.d || a.titre.localeCompare(b.titre, "fr"));
+const BY_ID = new Map(ALL.map(s => [s.id, s]));
+const sessionsOf = f => UPCOMING.filter(s => s.fm === f);
+const monthsOf = list => [...new Set(list.map(s => s.month))].sort();
+
+/* ---------- Membre, favoris, rappels, historique ---------- */
+const getMember = () => store.get("member", null);
+const favs = new Set(store.get("fav", []));
+const rems = new Set(store.get("rem", []));
+
+function intro() {
+  const m = getMember();
+  if (!m) return "";
+  const info = [m.profil + (m.specialite ? " – " + m.specialite : ""), m.ville, m.tel].filter(Boolean).join(", ");
+  return "Je m’appelle " + m.nom + (info ? " (" + info + ")" : "") + ".\n";
+}
+function sessionMsg(s, wait) {
+  return "Bonjour Gysma Santé,\n" + intro() +
+    (wait ? "La session suivante est complète, je souhaite être inscrit(e) sur la liste d’attente :\n"
+          : "Je souhaite réserver ma place pour la session suivante :\n") +
+    "• Formation : " + s.titre + (s.titre !== s.formation ? " (" + s.formation + ")" : "") +
+    "\n• Date : " + fmtRange(s) + "\n• Ville : " + s.ville +
+    "\n• Établissement : " + ETABLISSEMENTS[s.etab].nom + "\n• Tarif affiché : " + fmtPrice(s) +
+    "\n\nPouvez-vous me confirmer la place et les modalités d’inscription ?";
+}
+const formationMsg = name => "Bonjour Gysma Santé,\n" + intro() +
+  "Je souhaite m’inscrire à la formation : " + name + ". Pouvez-vous m’envoyer le programme, les prochaines dates et le tarif ?";
+
+function logRequest(label, msg) {
+  const h = store.get("hist", []);
+  h.unshift({ t: Date.now(), label, msg });
+  store.set("hist", h.slice(0, 60));
+}
+// Toute ouverture de WhatsApp est enregistrée dans l'historique de l'espace membre
+document.addEventListener("click", e => {
+  const a = e.target.closest('a[href^="https://wa.me/"]');
+  if (!a) return;
+  let msg = "";
+  try { msg = new URL(a.href).searchParams.get("text") || ""; } catch { /* */ }
+  logRequest(a.dataset.label || "Demande d’information", msg);
+});
+function openWA(msg, label) { logRequest(label, msg); window.open(waLink(msg), "_blank", "noopener"); }
+
+const favBtn = f => '<button class="ico-btn fav" type="button" data-fav="' + f.slug + '" aria-pressed="' + favs.has(f.slug) +
+  '" aria-label="Ajouter ' + esc(f.name) + ' à mes favoris" title="Favori">' + ICON.heart + "</button>";
+const remBtn = s => '<button class="ico-btn rem" type="button" data-rem="' + s.id + '" aria-pressed="' + rems.has(s.id) +
+  '" aria-label="Me rappeler la session ' + esc(s.titre) + ' du ' + fmtShort(s.d) + '" title="Me rappeler cette date">' + ICON.bell + "</button>";
+
+function syncToggles() {
+  $$("[data-fav]").forEach(b => b.setAttribute("aria-pressed", favs.has(b.dataset.fav)));
+  $$("[data-rem]").forEach(b => b.setAttribute("aria-pressed", rems.has(b.dataset.rem)));
+}
+document.addEventListener("click", e => {
+  const b = e.target.closest("[data-fav],[data-rem]");
+  if (!b) return;
+  const isFav = "fav" in b.dataset, set = isFav ? favs : rems, id = isFav ? b.dataset.fav : b.dataset.rem;
+  const added = !set.has(id);
+  added ? set.add(id) : set.delete(id);
+  store.set(isFav ? "fav" : "rem", [...set]);
+  syncToggles();
+  toast(isFav ? (added ? "Ajoutée à vos favoris." : "Retirée de vos favoris.")
+              : (added ? "Rappel enregistré pour cette date." : "Rappel supprimé."),
+        added ? { href: "espace-membre.html", text: "Mon espace" } : null);
+  document.dispatchEvent(new CustomEvent("gs:change"));
+});
+
+let toastTimer;
+function toast(text, link) {
+  let t = $("#toast");
+  if (!t) { t = document.createElement("div"); t.id = "toast"; t.className = "toast"; t.setAttribute("role", "status"); document.body.appendChild(t); }
+  t.innerHTML = esc(text) + (link ? ' <a href="' + link.href + '">' + esc(link.text) + "</a>" : "");
+  t.classList.add("show");
+  clearTimeout(toastTimer); toastTimer = setTimeout(() => t.classList.remove("show"), 3200);
+}
+
+/* ---------- Gabarits HTML ---------- */
+const etabChip = k => { const e = ETABLISSEMENTS[k];
+  return '<span class="etab"><span class="mini-logo' + (e.dark ? " dark" : "") + '"><img src="' + e.logo + '" alt="" loading="lazy"></span>' + esc(e.nom) + "</span>"; };
+function seatsHTML(s) {
+  if (s.places <= 0) return '<span class="seats full">Complet</span>';
+  if (s.places <= 3) return '<span class="seats low">' + (s.places === 1 ? "Dernière place" : "Plus que " + s.places + " places") + "</span>";
+  return '<span class="seats">' + s.places + " places restantes</span>";
+}
+function reserveBtn(s, cls) {
+  const wait = s.places <= 0;
+  return '<a class="btn btn-wa ' + (cls || "") + '" href="' + esc(waLink(sessionMsg(s, wait))) + '" target="_blank" rel="noopener" data-label="' +
+    esc((wait ? "Liste d’attente : " : "Réservation : ") + s.titre + " · " + fmtShort(s.d) + " · " + s.ville) + '">' +
+    ICON.wa + "<span>" + (wait ? "Liste d’attente" : "Réserver ma place") + "</span></a>";
+}
+const dateBlock = (d, cls) => '<div class="dateblock ' + (cls || "") + '"><b>' + d.getDate() + "</b><span>" + MOIS_C[d.getMonth()] + "</span></div>";
+const typeTag = s => '<span class="tag t-' + s.type + '">' + TYPES[s.type].court + "</span>";
+const sKey = s => norm([s.titre, s.formation, s.ville, ETABLISSEMENTS[s.etab].nom, TYPES[s.type].nom, s.fm.catTitle].join(" "));
+
+function sessionCard(s) {
+  return '<article class="scard" data-k="' + esc(sKey(s)) + '">' +
+    '<div class="scard-top">' + dateBlock(s.d) + '<div class="scard-tags">' + typeTag(s) + '<span class="len">' + ICON.clock + sessionLength(s) + "</span></div>" + remBtn(s) + "</div>" +
+    '<h3><a href="' + ficheURL(s.fm) + '">' + esc(s.titre) + "</a></h3>" +
+    '<p class="when">' + cap(fmtRange(s)) + "</p>" +
+    '<ul class="meta"><li>' + ICON.pin + esc(s.ville) + "</li><li>" + etabChip(s.etab) + "</li></ul>" +
+    '<div class="scard-foot"><strong class="price">' + fmtPrice(s) + "</strong>" + seatsHTML(s) + "</div>" +
+    reserveBtn(s, "block") + "</article>";
+}
+function sessionRow(s, opts) {
+  opts = opts || {};
+  return '<li class="srow" id="s-' + s.id + '">' + dateBlock(s.d, "sm") +
+    '<div class="srow-main"><p class="srow-tags">' + typeTag(s) + (opts.badge || "") + "</p>" +
+    "<h3>" + (opts.noLink ? esc(s.titre) : '<a href="' + ficheURL(s.fm) + '">' + esc(s.titre) + "</a>") + "</h3>" +
+    '<p class="srow-meta"><span>' + ICON.cal + cap(fmtRange(s)) + "</span><span>" + ICON.pin + esc(s.ville) + "</span>" + etabChip(s.etab) + "</p></div>" +
+    '<div class="srow-price"><strong class="price">' + fmtPrice(s) + "</strong>" + seatsHTML(s) + "</div>" +
+    '<div class="srow-act">' + (opts.extra || "") + remBtn(s) + reserveBtn(s) + "</div></li>";
+}
+function deadlineBadge(s) {
+  if (s.places > 0 && s.places <= 3) return '<span class="badge hot">Dernières places</span>';
+  const n = daysUntil(s.lim);
+  return '<span class="badge">' + (n <= 0 ? "Dernier jour pour s’inscrire" : n === 1 ? "Plus qu’un jour" : "Plus que " + n + " jours") + "</span>";
+}
+
+/* ---------- Commun à toutes les pages ---------- */
+$$("[data-wa]").forEach(a => { a.href = waLink(a.dataset.msg || DEFAULT_MSG); a.target = "_blank"; a.rel = "noopener"; });
+$$("[data-yr]").forEach(el => el.textContent = new Date().getFullYear());
+$$("[data-seats]").forEach(el => el.textContent = FOUNDER_SEATS);
+
+const menuBtn = $("#menu-btn"), nav = $("#nav");
+if (menuBtn && nav) {
+  menuBtn.addEventListener("click", () => {
+    const open = menuBtn.getAttribute("aria-expanded") !== "true";
+    menuBtn.setAttribute("aria-expanded", open); nav.classList.toggle("open", open);
+  });
+  nav.addEventListener("click", e => { if (e.target.closest("a")) { menuBtn.setAttribute("aria-expanded", "false"); nav.classList.remove("open"); } });
+}
+if (getMember()) $$(".nav-member").forEach(a => a.textContent = "Mon espace");
+
+// Apparition douce des blocs au défilement
+const io = "IntersectionObserver" in window && !reduceMotion
+  ? new IntersectionObserver(es => es.forEach(e => { if (e.isIntersecting) { e.target.classList.add("in"); io.unobserve(e.target); } }), { rootMargin: "0px 0px -8% 0px" })
+  : null;
+function reveal(root) { $$("[data-rv]", root || document).forEach(el => io ? io.observe(el) : el.classList.add("in")); }
+document.documentElement.classList.add("js");
+reveal();
+
+// Accordéons FAQ → données structurées (SEO)
+const faqs = $$(".faq details");
+if (faqs.length) {
+  const ld = { "@context": "https://schema.org", "@type": "FAQPage", mainEntity: faqs.map(d => ({ "@type": "Question",
+    name: $("summary", d).textContent.trim(), acceptedAnswer: { "@type": "Answer", text: $(".faq-a", d).textContent.trim() } })) };
+  addLD(ld);
+}
+function addLD(obj) { const s = document.createElement("script"); s.type = "application/ld+json"; s.textContent = JSON.stringify(obj); document.head.appendChild(s); }
+
+// Coordonnées (bloc contact)
+const lines = $("#lines");
+if (lines) {
+  const ico = {
+    tel: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 4h4l2 5-2.5 1.5a11 11 0 005 5L15 13l5 2v4a2 2 0 01-2 2A16 16 0 013 6a2 2 0 012-2"/></svg>',
+    mail: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="M3 7l9 6 9-6"/></svg>'
+  };
+  const add = (href, icon, text, blank) => {
+    const li = document.createElement("li");
+    li.innerHTML = '<a href="' + esc(href) + '"' + (blank ? ' target="_blank" rel="noopener"' : "") + ">" + icon + "<span></span></a>";
+    $("span", li).textContent = text; lines.appendChild(li);
+  };
+  add(waLink(DEFAULT_MSG), '<svg viewBox="0 0 24 24" aria-hidden="true"><use href="#i-wa"/></svg>', "WhatsApp : " + PHONES[0], true);
+  PHONES.forEach(p => add("tel:" + p.replace(/\s/g, ""), ico.tel, p));
+  add("mailto:" + EMAIL, ico.mail, EMAIL);
+}
+
+// Formulaire de demande d'inscription → WhatsApp
+const enrol = $("#enrol");
+if (enrol) {
+  const sel = $("#f-course");
+  CATALOGUE.forEach(g => {
+    const og = document.createElement("optgroup"); og.label = g.title;
+    g.items.forEach(n => { const o = document.createElement("option"); o.textContent = n; og.appendChild(o); });
+    sel.appendChild(og);
+  });
+  const m = getMember();
+  if (m) { $("#f-name").value = m.nom || ""; $("#f-city").value = m.ville || ""; }
+  enrol.addEventListener("submit", e => {
+    e.preventDefault();
+    const name = $("#f-name").value.trim(), city = $("#f-city").value.trim(), course = sel.value, msg = $("#f-msg").value.trim();
+    const err = $("#f-err");
+    if (!name || !course) { err.hidden = false; return; }
+    err.hidden = true;
+    const text = "Bonjour Gysma Santé,\nJe m’appelle " + name + (city ? " (" + city + ")" : "") +
+      ".\nJe souhaite m’inscrire à la formation : " + course + "." + (msg ? "\n\n" + msg : "");
+    openWA(text, "Demande d’inscription : " + course);
+  });
+}
+
+// Compteurs animés
+function countUp(el) {
+  const target = +el.dataset.count, dur = 1400, t0 = performance.now();
+  const fmt = n => Math.round(n).toLocaleString("fr-FR").replace(/\s/g, NB);
+  if (reduceMotion) { el.textContent = fmt(target); return; }
+  const step = t => { const p = Math.min(1, (t - t0) / dur); el.textContent = fmt(target * (1 - Math.pow(1 - p, 3))); if (p < 1) requestAnimationFrame(step); };
+  requestAnimationFrame(step);
+}
+function initCounters() {
+  const els = $$("[data-count]");
+  if (!("IntersectionObserver" in window)) return els.forEach(countUp);
+  const o = new IntersectionObserver(es => es.forEach(e => { if (e.isIntersecting) { countUp(e.target); o.unobserve(e.target); } }), { threshold: .4 });
+  els.forEach(el => o.observe(el));
+}
+
+function fillSelect(sel, items, allLabel) {
+  sel.innerHTML = '<option value="">' + allLabel + "</option>" + items.map(([v, l]) => '<option value="' + esc(v) + '">' + esc(l) + "</option>").join("");
+}
+const villesOf = list => [...new Set(VILLES.concat(list.map(s => s.ville)))];
+
+/* ================= ACCUEIL ================= */
+function initHome() {
+  // Mot qui change dans le titre
+  const rot = $("#rot");
+  if (rot && !reduceMotion) {
+    const words = ["formation", "session", "masterclass", "certification"];
+    let i = 0;
+    setInterval(() => {
+      rot.classList.add("out");
+      setTimeout(() => { i = (i + 1) % words.length; rot.textContent = words[i]; rot.classList.remove("out"); }, 320);
+    }, 2600);
+  }
+
+  // Compte à rebours « membre fondateur »
+  const cd = $("#countdown"), end = new Date(FOUNDER_DEADLINE);
+  if (cd) {
+    const parts = { d: $("[data-cd=d]", cd), h: $("[data-cd=h]", cd), m: $("[data-cd=m]", cd), s: $("[data-cd=s]", cd) };
+    $("#founder-end").textContent = end.getDate() + " " + MOIS[end.getMonth()] + " " + end.getFullYear();
+    const tick = () => {
+      let ms = end - Date.now();
+      if (ms <= 0) { $("#founder").hidden = true; return false; }
+      const p = n => String(n).padStart(2, "0");
+      parts.d.textContent = Math.floor(ms / 864e5); ms %= 864e5;
+      parts.h.textContent = p(Math.floor(ms / 36e5)); ms %= 36e5;
+      parts.m.textContent = p(Math.floor(ms / 6e4)); ms %= 6e4;
+      parts.s.textContent = p(Math.floor(ms / 1e3));
+      return true;
+    };
+    if (tick()) setInterval(tick, 1000);
+  }
+
+  // Les prochaines dates : carrousel + recherche
+  const track = $("#upcoming"), sq = $("#s-q"), count = $("#s-count"), none = $("#s-none");
+  track.innerHTML = UPCOMING.map(sessionCard).join("");
+  const cards = $$(".scard", track);
+  const filterCards = () => {
+    const t = norm(sq.value.trim());
+    let n = 0;
+    cards.forEach(c => { const ok = !t || t.split(/\s+/).every(w => c.dataset.k.includes(w)); c.hidden = !ok; if (ok) n++; });
+    count.textContent = plural(n, "session à venir", "sessions à venir");
+    none.hidden = n > 0;
+    track.scrollTo({ left: 0 });
+    updateArrows();
+  };
+  const prev = $("#c-prev"), next = $("#c-next");
+  const stepW = () => { const c = cards.find(c => !c.hidden); return c ? c.offsetWidth + 16 : 300; };
+  prev.onclick = () => track.scrollBy({ left: -stepW() * (innerWidth > 700 ? 2 : 1), behavior: reduceMotion ? "auto" : "smooth" });
+  next.onclick = () => track.scrollBy({ left: stepW() * (innerWidth > 700 ? 2 : 1), behavior: reduceMotion ? "auto" : "smooth" });
+  function updateArrows() {
+    prev.disabled = track.scrollLeft < 8;
+    next.disabled = track.scrollLeft + track.clientWidth >= track.scrollWidth - 8;
+  }
+  track.addEventListener("scroll", updateArrows, { passive: true });
+  addEventListener("resize", updateArrows);
+  sq.addEventListener("input", filterCards);
+  $("#s-form").addEventListener("submit", e => { e.preventDefault(); location.href = "calendrier.html?q=" + encodeURIComponent(sq.value.trim()); });
+  filterCards();
+
+  // À ne pas laisser passer
+  const urgent = UPCOMING.filter(s => s.places > 0 && s.lim >= TODAY && (daysUntil(s.lim) <= 14 || s.places <= 3))
+    .sort((a, b) => a.lim - b.lim).slice(0, 6);
+  const ul = $("#urgent");
+  ul.innerHTML = urgent.length
+    ? urgent.map(s => sessionRow(s, { badge: deadlineBadge(s) + '<span class="lim">Inscriptions jusqu’au ' + fmtShort(s.lim) + "</span>" })).join("")
+    : '<li class="empty-row">Aucune date limite imminente : toutes les sessions sont dans le <a href="calendrier.html">calendrier</a>.</li>';
+
+  // Parcours : nombre de sessions par type
+  $$("[data-type-count]").forEach(el => {
+    const n = UPCOMING.filter(s => s.type === el.dataset.typeCount).length;
+    el.textContent = n ? plural(n, "session programmée", "sessions programmées") : "Sur demande";
+  });
+
+  // Chiffres clés
+  const thisMonth = ALL.filter(s => s.month === mKey(TODAY)).length;
+  $("#k-formations").dataset.count = FORMATIONS.length;
+  $("#k-etabs").dataset.count = Object.keys(ETABLISSEMENTS).length;
+  if (thisMonth) { $("#k-month").dataset.count = thisMonth; }
+  else { $("#k-month").dataset.count = UPCOMING.length; $("#k-month-l").textContent = "sessions à venir"; }
+  $("#k-trained").dataset.count = STAGIAIRES_FORMES;
+  $$("[data-total]").forEach(el => el.textContent = FORMATIONS.length);
+  initCounters();
+
+  initCatalogue();
+}
+
+/* ---------- Catalogue (accueil) ---------- */
+function initCatalogue() {
+  const tabs = $("#tabs"), groupsEl = $("#groups"), q = $("#q"), empty = $("#empty");
+  const fVille = $("#f-ville"), fMois = $("#f-mois"), fNiv = $("#f-niveau"), hint = $("#cat-hint");
+  const selected = new Set();
+  let current = "all";
+
+  fillSelect(fVille, villesOf(UPCOMING).map(v => [v, v]), "Toutes les villes");
+  fillSelect(fMois, monthsOf(UPCOMING).map(k => [k, mLabel(k)]), "Tous les mois");
+  fillSelect(fNiv, Object.entries(LEVELS), "Tous les niveaux");
+
+  [{ id: "all", title: "Toutes", count: FORMATIONS.length }, ...CATALOGUE.map(g => ({ id: g.id, title: g.title, count: g.items.length }))]
+    .forEach(t => {
+      const b = document.createElement("button");
+      b.className = "tab"; b.type = "button"; b.setAttribute("role", "tab");
+      b.dataset.id = t.id; b.setAttribute("aria-selected", t.id === "all");
+      b.innerHTML = esc(t.title) + "<small>" + t.count + "</small>";
+      b.onclick = () => { current = t.id; $$(".tab", tabs).forEach(x => x.setAttribute("aria-selected", x === b)); render(); };
+      tabs.appendChild(b);
+    });
+
+  let uid = 0;
+  CATALOGUE.forEach(g => {
+    const sec = document.createElement("div");
+    sec.className = "group"; sec.dataset.id = g.id;
+    sec.innerHTML = '<div class="group-title"><h3>' + esc(g.title) + "</h3><p>" + esc(g.note) + '</p></div><ul class="list"></ul>';
+    const ul = $("ul", sec);
+    g.items.forEach(name => {
+      const f = BY_NAME.get(name), id = "c" + (uid++);
+      const li = document.createElement("li");
+      li.className = "item"; li.dataset.slug = f.slug;
+      li.innerHTML = '<input type="checkbox" id="' + id + '" aria-label="Sélectionner ' + esc(name) + '">' +
+        '<div class="item-main"><a href="' + ficheURL(f) + '">' + esc(name) + "</a><small></small></div>" + favBtn(f) +
+        '<a class="quick" target="_blank" rel="noopener" title="Demander cette formation sur WhatsApp" aria-label="Demander ' + esc(name) + ' sur WhatsApp" data-label="Formation : ' + esc(name) + '"></a>';
+      const quick = $(".quick", li);
+      quick.href = waLink(formationMsg(name));
+      quick.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><use href="#i-wa"/></svg>';
+      $("input", li).onchange = e => { e.target.checked ? selected.add(name) : selected.delete(name); updateSel(); };
+      f.li = li;
+      ul.appendChild(li);
+    });
+    groupsEl.appendChild(sec);
+  });
+
+  function render() {
+    const term = norm(q.value.trim()), ville = fVille.value, mois = fMois.value, niv = fNiv.value;
+    const bySession = ville || mois;
+    let shown = 0;
+    $$(".group", groupsEl).forEach(sec => {
+      let n = 0;
+      CATALOGUE.find(g => g.id === sec.dataset.id).items.forEach(name => {
+        const f = BY_NAME.get(name);
+        const ss = sessionsOf(f).filter(s => (!ville || s.ville === ville) && (!mois || s.month === mois));
+        const ok = (!term || norm(name).includes(term)) && (!niv || f.level === niv) && (!bySession || ss.length > 0);
+        f.li.hidden = !ok;
+        if (ok) n++;
+        const next = ss[0];
+        $("small", f.li).innerHTML = '<span class="lvl lvl-' + f.level + '">' + LEVELS[f.level] + "</span>" +
+          (next ? '<span class="nx">' + ICON.cal + fmtShort(next.d) + " · " + esc(next.ville) + "</span>" : "");
+      });
+      const vis = (current === "all" || current === sec.dataset.id) && n > 0;
+      sec.hidden = !vis; if (vis) shown += n;
+    });
+    empty.hidden = shown > 0;
+    hint.hidden = !bySession;
+    $("#cat-count").textContent = plural(shown, "formation", "formations");
+  }
+  [q, fVille, fMois, fNiv].forEach(el => el.addEventListener("input", render));
+  $("#cat-reset").onclick = () => { q.value = fVille.value = fMois.value = fNiv.value = ""; render(); };
+  render();
+
+  const selbar = $("#selbar"), fab = $("#fab");
+  function updateSel() {
+    const list = [...selected];
+    selbar.classList.toggle("show", list.length > 0);
+    fab.classList.toggle("lift", list.length > 0);
+    $("#sel-count").textContent = list.length + (list.length > 1 ? " formations sélectionnées" : " formation sélectionnée");
+    $("#sel-list").textContent = list.join(", ");
+    const send = $("#sel-send");
+    send.href = waLink("Bonjour Gysma Santé,\n" + intro() + "Je souhaite m’inscrire aux formations suivantes :\n" +
+      list.map(n => "• " + n).join("\n") + "\n\nPouvez-vous m’envoyer les programmes, les dates et les tarifs ?");
+    send.dataset.label = "Sélection : " + list.join(", ");
+  }
+  $("#sel-clear").onclick = () => { selected.clear(); $$("input:checked", groupsEl).forEach(i => i.checked = false); updateSel(); };
+}
+
+/* ================= CALENDRIER ================= */
+function initCalendar() {
+  const P = new URLSearchParams(location.search);
+  const el = { q: $("#k-q"), cat: $("#k-cat"), ville: $("#k-ville"), mois: $("#k-mois"), type: $("#k-type"), etab: $("#k-etab") };
+  fillSelect(el.cat, CATALOGUE.map(g => [g.id, g.title]), "Toutes les catégories");
+  fillSelect(el.ville, villesOf(UPCOMING).map(v => [v, v]), "Toutes les villes");
+  fillSelect(el.mois, monthsOf(UPCOMING).map(k => [k, mLabel(k)]), "Tous les mois");
+  fillSelect(el.type, Object.entries(TYPES).map(([k, t]) => [k, t.nom]), "Tous les formats");
+  fillSelect(el.etab, Object.entries(ETABLISSEMENTS).map(([k, e]) => [k, e.nom]), "Tous les établissements");
+  Object.entries(el).forEach(([k, input]) => { if (P.get(k)) input.value = P.get(k); });
+  const fFormation = P.get("f") && BY_SLUG.get(P.get("f"));
+  if (fFormation && !el.q.value) el.q.value = fFormation.name;
+
+  const months = monthsOf(UPCOMING);
+  let view = P.get("vue") === "mois" ? "mois" : store.get("calview", "liste");
+  let cursor = el.mois.value || months[0] || mKey(TODAY);
+  let selDay = null;
+
+  const filtered = () => {
+    const t = norm(el.q.value.trim());
+    return UPCOMING.filter(s => (!t || t.split(/\s+/).every(w => sKey(s).includes(w))) &&
+      (!el.cat.value || s.fm.cat === el.cat.value) && (!el.ville.value || s.ville === el.ville.value) &&
+      (!el.mois.value || s.month === el.mois.value) && (!el.type.value || s.type === el.type.value) &&
+      (!el.etab.value || s.etab === el.etab.value));
+  };
+
+  function render() {
+    const list = filtered();
+    $("#k-count").textContent = plural(list.length, "session", "sessions");
+    $$(".vt").forEach(b => b.setAttribute("aria-pressed", b.dataset.view === view));
+    $("#v-liste").hidden = view !== "liste";
+    $("#v-mois").hidden = view !== "mois";
+    // URL partageable
+    const u = new URLSearchParams();
+    Object.entries(el).forEach(([k, input]) => { if (input.value.trim()) u.set(k, input.value.trim()); });
+    if (view === "mois") u.set("vue", "mois");
+    history.replaceState(null, "", location.pathname + (u.toString() ? "?" + u : ""));
+
+    if (view === "liste") {
+      const groups = monthsOf(list);
+      $("#v-liste").innerHTML = list.length ? groups.map(k => {
+        const ss = list.filter(s => s.month === k);
+        return '<section class="mgroup"><h2 class="mhead">' + mLabel(k) + "<small>" + plural(ss.length, "session", "sessions") + "</small></h2>" +
+          '<ul class="srows">' + ss.map(s => sessionRow(s, { badge: urgentBadge(s) })).join("") + "</ul></section>";
+      }).join("") : emptyMsg();
+    } else renderMonth(list);
+  }
+  const urgentBadge = s => (s.places > 0 && s.lim >= TODAY && (daysUntil(s.lim) <= 14 || s.places <= 3)) ? deadlineBadge(s) : "";
+  const emptyMsg = () => '<p class="empty">Aucune session ne correspond à ces filtres. <a href="#" data-reset>Réinitialiser les filtres</a> ou <a href="' +
+    esc(waLink(DEFAULT_MSG)) + '" target="_blank" rel="noopener">demandez une date sur WhatsApp</a>.</p>';
+
+  function renderMonth(list) {
+    const [y, m] = cursor.split("-").map(Number);
+    const first = new Date(y, m - 1, 1), daysIn = new Date(y, m, 0).getDate();
+    const offset = (first.getDay() + 6) % 7; // lundi en premier
+    const inMonth = list.filter(s => s.month === cursor || mKey(s.f) === cursor);
+    const onDay = d => inMonth.filter(s => s.d <= d && s.f >= d);
+    if (!selDay || mKey(selDay) !== cursor) {
+      const firstWith = inMonth.find(s => s.d >= TODAY) || inMonth[0];
+      selDay = firstWith ? (firstWith.d < first ? first : firstWith.d) : null;
+    }
+    const idx = months.indexOf(cursor);
+    let h = '<div class="mnav"><button class="ico-btn" type="button" id="m-prev" aria-label="Mois précédent"' + (idx <= 0 ? " disabled" : "") + '><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M15 6l-6 6 6 6"/></svg></button>' +
+      "<h2>" + mLabel(cursor) + "<small>" + plural(inMonth.length, "session", "sessions") + "</small></h2>" +
+      '<button class="ico-btn" type="button" id="m-next" aria-label="Mois suivant"' + (idx >= months.length - 1 || idx < 0 ? " disabled" : "") + '><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></button></div>';
+    h += '<div class="mgrid" role="grid" aria-label="' + mLabel(cursor) + '">' + ["lun.", "mar.", "mer.", "jeu.", "ven.", "sam.", "dim."].map(d => '<div class="dow" role="columnheader">' + d + "</div>").join("");
+    for (let i = 0; i < offset; i++) h += '<div class="day pad" aria-hidden="true"></div>';
+    for (let n = 1; n <= daysIn; n++) {
+      const d = new Date(y, m - 1, n), ss = onDay(d);
+      const cls = ["day"]; if (+d === +TODAY) cls.push("today"); if (d < TODAY) cls.push("past");
+      if (ss.length) cls.push("has"); if (selDay && +d === +selDay) cls.push("sel");
+      h += '<button type="button" class="' + cls.join(" ") + '" data-day="' + n + '"' + (ss.length ? "" : " disabled") +
+        ' aria-label="' + fmtDay(d) + (ss.length ? ", " + plural(ss.length, "session", "sessions") : "") + '"><span class="dn">' + n + "</span>" +
+        (ss.length ? '<span class="chips">' + ss.slice(0, 3).map(s => '<span class="chip t-' + s.type + '">' + esc(s.titre) + "</span>").join("") +
+          (ss.length > 3 ? '<span class="more">+' + (ss.length - 3) + "</span>" : "") + '</span><span class="dots">' + ss.map(s => '<i class="t-' + s.type + '"></i>').join("") + "</span>" : "") + "</button>";
+    }
+    h += "</div>";
+    const daySess = selDay ? onDay(selDay) : [];
+    h += '<div class="dayl">' + (selDay ? "<h3>" + cap(fmtDay(selDay)) + " " + selDay.getFullYear() + "</h3>" : "") +
+      (daySess.length ? '<ul class="srows">' + daySess.map(s => sessionRow(s, { badge: urgentBadge(s) })).join("") + "</ul>"
+        : inMonth.length ? "" : emptyMsg()) + "</div>";
+    $("#v-mois").innerHTML = h;
+    $("#m-prev").onclick = () => { cursor = months[idx - 1]; selDay = null; render(); };
+    $("#m-next").onclick = () => { cursor = months[idx + 1]; selDay = null; render(); };
+    $$(".day[data-day]", $("#v-mois")).forEach(b => b.onclick = () => {
+      selDay = new Date(y, m - 1, +b.dataset.day); render();
+      $(".dayl", $("#v-mois")).scrollIntoView({ behavior: reduceMotion ? "auto" : "smooth", block: "nearest" });
+    });
+  }
+
+  Object.values(el).forEach(input => input.addEventListener("input", () => {
+    if (input === el.mois && el.mois.value) { cursor = el.mois.value; selDay = null; }
+    render();
+  }));
+  $$(".vt").forEach(b => b.onclick = () => { view = b.dataset.view; store.set("calview", view); render(); });
+  document.addEventListener("click", e => {
+    if (!e.target.closest("[data-reset]")) return;
+    e.preventDefault(); Object.values(el).forEach(i => i.value = ""); render();
+  });
+  render();
+}
+
+/* ================= FICHE FORMATION ================= */
+function ficheOf(f) {
+  const etab = ETABLISSEMENTS[f.etab].nom;
+  const fill = v => typeof v === "string" ? v.replace(/\{nom\}/g, f.name).replace(/\{etab\}/g, etab) : v;
+  const base = Object.assign({}, MODELES[f.cat], FICHES[f.name] || {});
+  const out = {};
+  Object.keys(base).forEach(k => out[k] = Array.isArray(base[k]) ? base[k].map(fill) : fill(base[k]));
+  return out;
+}
+function initFormation() {
+  const root = $("#fiche");
+  const f = BY_SLUG.get(new URLSearchParams(location.search).get("f"));
+  if (!f) {
+    root.innerHTML = '<section class="page-hero"><div class="wrap"><h1>Formation introuvable</h1><p class="lede">Cette formation n’existe pas ou a été renommée.</p>' +
+      '<div class="actions"><a class="btn btn-dark" href="index.html#formations">Voir les ' + FORMATIONS.length + ' formations</a></div></div></section>';
+    return;
+  }
+  const fi = ficheOf(f), ss = sessionsOf(f), e = ETABLISSEMENTS[f.etab];
+  const duree = fi.duree || (ss[0] ? sessionLength(ss[0]) : "Communiquée par un conseiller");
+  const faq = (fi.faq || []).concat(FAQ_FORMATION);
+  const related = FORMATIONS.filter(x => x.cat === f.cat && x !== f)
+    .sort((a, b) => (sessionsOf(b).length > 0) - (sessionsOf(a).length > 0)).slice(0, 8);
+
+  document.title = f.name + " : formation, dates et tarifs | Gysma Santé";
+  const desc = fi.description.slice(0, 155);
+  $('meta[name="description"]').content = desc;
+  $('meta[property="og:title"]').content = document.title;
+  $('meta[property="og:description"]').content = desc;
+  const canon = document.createElement("link"); canon.rel = "canonical"; canon.href = SITE_URL + "/" + ficheURL(f); document.head.appendChild(canon);
+
+  root.innerHTML =
+    '<section class="page-hero fiche-hero"><div class="wrap">' +
+      '<nav class="crumbs" aria-label="Fil d’Ariane"><a href="index.html">Accueil</a><span>/</span><a href="index.html#formations">Formations</a><span>/</span><span>' + esc(f.catTitle) + "</span></nav>" +
+      '<p class="kicker">' + esc(f.catTitle) + "</p><h1>" + esc(f.name) + "</h1>" +
+      '<p class="lede">' + esc(fi.description) + "</p>" +
+      '<ul class="facts-inline"><li><span class="lvl lvl-' + f.level + '">' + LEVELS[f.level] + "</span></li><li>" + ICON.clock + esc(duree) + "</li><li>" + etabChip(f.etab) + "</li></ul>" +
+      '<div class="actions">' + (ss[0] ? '<a class="btn btn-lime" href="#sessions">' + ICON.cal + "Voir les " + plural(ss.length, "date", "dates") + "</a>" : "") +
+        '<a class="btn btn-wa" href="' + esc(waLink(formationMsg(f.name))) + '" target="_blank" rel="noopener" data-label="Formation : ' + esc(f.name) + '">' + ICON.wa + "Demander le programme</a>" +
+        '<button class="btn btn-ghost fav-big" type="button" data-fav="' + f.slug + '" aria-pressed="' + favs.has(f.slug) + '">' + ICON.heart + "<span>Favori</span></button></div>" +
+    "</div></section>" +
+    '<div class="wrap fiche-grid">' +
+      '<div class="fiche-main">' +
+        '<section id="sessions" class="fsec"><h2>Prochaines sessions</h2>' +
+          (ss.length ? '<ul class="srows">' + ss.map(s => sessionRow(s, { noLink: true, badge: (s.places > 0 && s.places <= 3) || (s.lim >= TODAY && daysUntil(s.lim) <= 14) ? deadlineBadge(s) : "" })).join("") + "</ul>"
+            : '<div class="nosession"><p>Aucune session n’est programmée pour le moment. Cette formation peut aussi être organisée sur demande, en groupe ou en individuel.</p>' +
+              '<a class="btn btn-wa" href="' + esc(waLink("Bonjour Gysma Santé,\n" + intro() + "Je souhaite être prévenu(e) de la prochaine session de la formation : " + f.name + ".")) +
+              '" target="_blank" rel="noopener" data-label="Alerte prochaine date : ' + esc(f.name) + '">' + ICON.wa + "Être prévenu(e) de la prochaine date</a></div>") +
+        "</section>" +
+        '<section class="fsec"><h2>Programme</h2><ol class="prog">' + fi.programme.map(p => "<li>" + esc(p) + "</li>").join("") + "</ol></section>" +
+        '<section class="fsec faq"><h2>Questions fréquentes</h2>' + faq.map(([q, a]) => "<details><summary>" + esc(q) + '</summary><div class="faq-a"><p>' + esc(a) + "</p></div></details>").join("") + "</section>" +
+      "</div>" +
+      '<aside class="fiche-side"><div class="side-card">' +
+        "<h2>L’essentiel</h2><dl>" +
+          "<dt>Durée</dt><dd>" + esc(duree) + "</dd>" +
+          "<dt>Niveau</dt><dd>" + LEVELS[f.level] + "</dd>" +
+          "<dt>Prérequis</dt><dd>" + esc(fi.prerequis) + "</dd>" +
+          "<dt>Certificat délivré</dt><dd>" + esc(fi.certificat) + "</dd>" +
+          "<dt>Établissement</dt><dd>" + etabChip(f.etab) + '<small class="muted">' + esc(e.desc) + "</small></dd>" +
+          (ss[0] ? "<dt>À partir de</dt><dd><strong class=\"price\">" + fmtPrice(ss.slice().sort((a, b) => a.prix - b.prix)[0]) + "</strong></dd>" : "") +
+        "</dl>" +
+        '<a class="btn btn-wa block" href="' + esc(waLink(formationMsg(f.name))) + '" target="_blank" rel="noopener" data-label="Formation : ' + esc(f.name) + '">' + ICON.wa + "Écrire à un conseiller</a>" +
+      "</div></aside>" +
+    "</div>" +
+    '<section class="related"><div class="wrap"><h2>Dans la même catégorie</h2><ul class="rel-list">' +
+      related.map(x => { const n = sessionsOf(x)[0];
+        return '<li><a href="' + ficheURL(x) + '"><strong>' + esc(x.name) + "</strong><span>" + (n ? "Prochaine session : " + fmtShort(n.d) + ", " + esc(n.ville) : "Sur demande") + "</span>" + ICON.arrow + "</a></li>"; }).join("") +
+    "</ul></div></section>";
+
+  addLD({ "@context": "https://schema.org", "@type": "Course", name: f.name, description: fi.description,
+    provider: { "@type": "EducationalOrganization", name: e.nom, sameAs: SITE_URL },
+    hasCourseInstance: ss.map(s => ({ "@type": "CourseInstance", courseMode: "Onsite", startDate: s.date, endDate: s.fin || s.date,
+      location: { "@type": "Place", name: e.nom + " " + s.ville, address: { "@type": "PostalAddress", addressLocality: s.ville, addressCountry: "MA" } },
+      offers: { "@type": "Offer", price: s.prix, priceCurrency: "MAD", availability: s.places > 0 ? "https://schema.org/InStock" : "https://schema.org/SoldOut" } })) });
+  const faqLD = { "@context": "https://schema.org", "@type": "FAQPage", mainEntity: faq.map(([q, a]) => ({ "@type": "Question", name: q, acceptedAnswer: { "@type": "Answer", text: a } })) };
+  addLD(faqLD);
+}
+
+/* ================= ESPACE MEMBRE ================= */
+function icsFor(s) {
+  const d = x => x.getFullYear() + String(x.getMonth() + 1).padStart(2, "0") + String(x.getDate()).padStart(2, "0");
+  const end = new Date(s.f.getFullYear(), s.f.getMonth(), s.f.getDate() + 1);
+  const lim = s.lim >= TODAY ? "\\nDate limite d’inscription : " + fmtShort(s.lim) : "";
+  const txt = ["BEGIN:VCALENDAR", "VERSION:2.0", "PRODID:-//Gysma Santé//Calendrier//FR", "BEGIN:VEVENT",
+    "UID:" + s.id + "@gysma-sante", "DTSTAMP:" + new Date().toISOString().replace(/[-:]/g, "").slice(0, 15) + "Z",
+    "DTSTART;VALUE=DATE:" + d(s.d), "DTEND;VALUE=DATE:" + d(end),
+    "SUMMARY:" + s.titre.replace(/[,;]/g, "\\$&") + " (Gysma Santé)", "LOCATION:" + s.ville + "\\, Maroc",
+    "DESCRIPTION:" + ETABLISSEMENTS[s.etab].nom + " · " + fmtPrice(s).replace(/ /g, " ") + lim,
+    "BEGIN:VALARM", "TRIGGER:-P3D", "ACTION:DISPLAY", "DESCRIPTION:Formation dans 3 jours", "END:VALARM",
+    "END:VEVENT", "END:VCALENDAR"].join("\r\n");
+  return "data:text/calendar;charset=utf-8," + encodeURIComponent(txt);
+}
+
+function initMember() {
+  const signup = $("#m-signup"), dash = $("#m-dash"), form = $("#m-form");
+  const founderOpen = new Date(FOUNDER_DEADLINE) > new Date();
+  $("#m-villes").innerHTML = VILLES.map(v => '<option value="' + esc(v) + '">').join("");
+  if (!founderOpen) $$(".founder-only").forEach(x => x.hidden = true);
+
+  function showForm(edit) {
+    const m = getMember() || {};
+    signup.hidden = false; dash.hidden = true;
+    $("#m-title").textContent = edit ? "Modifier mon profil" : "Créer mon espace membre";
+    $("#m-submit span").textContent = edit ? "Enregistrer" : "Créer mon espace";
+    ["nom", "profil", "specialite", "ville", "tel"].forEach(k => form.elements[k].value = m[k] || "");
+    $("#m-notify-row").hidden = !!edit;
+    $("#m-cancel").hidden = !edit;
+  }
+  form.addEventListener("submit", e => {
+    e.preventDefault();
+    const v = k => form.elements[k].value.trim();
+    const err = $("#m-err");
+    if (!v("nom") || !v("profil") || !v("ville") || v("tel").replace(/\D/g, "").length < 9) { err.hidden = false; return; }
+    err.hidden = true;
+    const old = getMember();
+    const m = { nom: v("nom"), profil: v("profil"), specialite: v("specialite"), ville: v("ville"), tel: v("tel"),
+      since: old ? old.since : Date.now(), fondateur: old ? old.fondateur : founderOpen };
+    store.set("member", m);
+    $$(".nav-member").forEach(a => a.textContent = "Mon espace");
+    if (!old && form.elements.notify.checked) {
+      openWA("Bonjour Gysma Santé,\nJe viens de créer mon espace membre" + (m.fondateur ? " (offre membre fondateur)" : "") + ".\n" +
+        "• Nom : " + m.nom + "\n• Profil : " + m.profil + (m.specialite ? " – " + m.specialite : "") + "\n• Ville : " + m.ville + "\n• Téléphone : " + m.tel +
+        "\n\nMerci de me tenir informé(e) des prochaines sessions.", "Inscription espace membre");
+    }
+    renderDash();
+    scrollTo({ top: 0, behavior: reduceMotion ? "auto" : "smooth" });
+  });
+  $("#m-cancel").onclick = renderDash;
+
+  function renderDash() {
+    const m = getMember();
+    if (!m) return showForm(false);
+    signup.hidden = true; dash.hidden = false;
+    $("#d-name").textContent = m.nom.split(" ")[0];
+    $("#d-profile").textContent = [m.profil + (m.specialite ? " – " + m.specialite : ""), m.ville, m.tel].join(" · ");
+    $("#d-founder").hidden = !m.fondateur;
+
+    // Favoris
+    const favList = [...favs].map(s => BY_SLUG.get(s)).filter(Boolean);
+    $("#d-fav-n").textContent = favList.length;
+    $("#d-fav").innerHTML = favList.length ? favList.map(f => { const n = sessionsOf(f)[0];
+      return '<li class="dl-item"><div><a href="' + ficheURL(f) + '"><strong>' + esc(f.name) + "</strong></a><span>" +
+        (n ? ICON.cal + "Prochaine session : " + fmtShort(n.d) + ", " + esc(n.ville) : "Pas encore de date : sur demande") + "</span></div>" + favBtn(f) + "</li>"; }).join("")
+      : '<li class="dl-empty">Touchez le cœur ' + ICON.heart + ' d’une formation pour la retrouver ici. <a href="index.html#formations">Parcourir le catalogue</a></li>';
+
+    // Rappels : sessions suivies + sessions des formations favorites
+    const remList = UPCOMING.filter(s => rems.has(s.id) || favs.has(s.fm.slug));
+    $("#d-rem-n").textContent = remList.length;
+    $("#d-rem").innerHTML = remList.length ? remList.map(s => {
+      const n = daysUntil(s.d);
+      const when = n <= 0 ? "En cours" : n === 1 ? "Demain" : "Dans " + n + " jours";
+      const why = rems.has(s.id) ? "" : '<span class="badge soft">Formation favorite</span>';
+      const limTxt = s.lim >= TODAY ? '<span class="lim">Inscriptions jusqu’au ' + fmtShort(s.lim) + "</span>" : "";
+      return sessionRow(s, { badge: '<span class="badge">' + when + "</span>" + why + limTxt,
+        extra: '<a class="ico-btn" href="' + icsFor(s) + '" download="' + s.id + '.ics" title="Ajouter à mon agenda" aria-label="Ajouter ' + esc(s.titre) + ' à mon agenda">' + ICON.cal + "</a>" });
+    }).join("") : '<li class="dl-empty">Touchez la cloche ' + ICON.bell + ' d’une session pour être rappelé(e) ici. <a href="calendrier.html">Ouvrir le calendrier</a></li>';
+
+    // Historique
+    const hist = store.get("hist", []);
+    $("#d-hist-n").textContent = hist.length;
+    const dt = t => { const d = new Date(t); return d.getDate() + " " + MOIS_C[d.getMonth()] + " " + d.getFullYear() + ", " + String(d.getHours()).padStart(2, "0") + "h" + String(d.getMinutes()).padStart(2, "0"); };
+    $("#d-hist").innerHTML = hist.length ? hist.map(h => '<li class="dl-item"><div><strong>' + esc(h.label) + "</strong><span>" + ICON.wa + "Envoyée le " + dt(h.t) + "</span></div>" +
+      (h.msg ? '<a class="btn btn-ghost sm" href="' + esc(waLink(h.msg)) + '" target="_blank" rel="noopener" data-label="' + esc("Relance : " + h.label) + '">Renvoyer</a>' : "") + "</li>").join("")
+      : '<li class="dl-empty">Vos demandes envoyées sur WhatsApp depuis ce site apparaîtront ici.</li>';
+    syncToggles();
+  }
+  $("#d-edit").onclick = () => showForm(true);
+  $("#d-logout").onclick = () => {
+    if (!confirm("Effacer votre profil, vos favoris, vos rappels et votre historique de cet appareil ?")) return;
+    ["member", "fav", "rem", "hist"].forEach(k => store.del(k));
+    favs.clear(); rems.clear();
+    $$(".nav-member").forEach(a => a.textContent = "Espace membre");
+    showForm(false);
+  };
+  document.addEventListener("gs:change", renderDash);
+  renderDash();
+}
+
+/* ================= ACTUALITÉS ================= */
+function initNews() {
+  const btns = $$(".ntag"), arts = $$(".news-card");
+  btns.forEach(b => b.onclick = () => {
+    btns.forEach(x => x.setAttribute("aria-pressed", x === b));
+    arts.forEach(a => a.hidden = b.dataset.tag !== "all" && a.dataset.tag !== b.dataset.tag);
+  });
+  // Ouvre l'article ciblé par l'ancre (#article)
+  const target = location.hash && $(location.hash);
+  if (target) { const d = $("details", target); if (d) d.open = true; }
+}
+
+/* ---------- Démarrage ---------- */
+({ home: initHome, calendrier: initCalendar, formation: initFormation, membre: initMember, actualites: initNews }[PAGE] || (() => {}))();
+syncToggles();
+})();

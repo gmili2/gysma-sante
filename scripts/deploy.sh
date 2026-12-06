@@ -11,6 +11,10 @@ rsync -az --delete -e "$SSH" assets/ "$SSH_TARGET:$SITE_DIR/assets/"
 # Version des CSS/JS = date du déploiement : Cloudflare et les navigateurs reprennent la nouvelle version.
 V=$(date +%Y%m%d%H%M%S)
 TMP=$(mktemp -d); trap 'rm -rf "$TMP"' EXIT
-sed "s/?v=[A-Za-z0-9]*\"/?v=$V\"/g" index.html > "$TMP/index.html"; chmod 644 "$TMP/index.html"
-rsync -az -e "$SSH" "$TMP/index.html" "$SSH_TARGET:$SITE_DIR/"
+for f in *.html; do
+  sed "s/?v=[A-Za-z0-9]*\"/?v=$V\"/g" "$f" > "$TMP/$f"
+done
+cp sitemap.xml robots.txt "$TMP/"
+chmod 644 "$TMP"/*
+rsync -az -e "$SSH" "$TMP"/ "$SSH_TARGET:$SITE_DIR/"
 echo "✓ https://gysma-sante.mygympro.club"

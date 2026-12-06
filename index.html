@@ -3,24 +3,32 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Gysma Santé – Formations aux métiers de la santé</title>
-<meta name="description" content="Gysma Santé, Institut Ibn Sina et École de Santé Larmen : formations médico-esthétiques, formations pour médecins et formations pour tous. Inscription par WhatsApp.">
+<title>Gysma Santé – Agenda des formations santé et esthétique au Maroc</title>
+<meta name="description" content="Toutes les dates des formations santé et médico-esthétiques au Maroc : 75 formations à Casablanca, Rabat, Marrakech et Fès avec Gysma Santé, l’Institut Ibn Sina et l’École de Santé Larmen. Réservation sur WhatsApp.">
 <meta name="theme-color" content="#17573F">
+<link rel="canonical" href="https://gysma-sante.mygympro.club/">
 <link rel="icon" type="image/png" href="assets/img/favicon.png">
 <meta property="og:type" content="website">
-<meta property="og:title" content="Gysma Santé – Formations aux métiers de la santé">
-<meta property="og:description" content="75 formations qualifiantes en médico-esthétique, pratique médicale et métiers paramédicaux. Inscription par WhatsApp.">
-<meta property="og:image" content="assets/img/logo-gysma.jpg">
+<meta property="og:locale" content="fr_MA">
+<meta property="og:site_name" content="Gysma Santé">
+<meta property="og:title" content="Gysma Santé – Ne ratez plus aucune formation santé">
+<meta property="og:description" content="Toutes les dates de nos formations santé et esthétique au Maroc, au même endroit. Réservation sur WhatsApp.">
+<meta property="og:url" content="https://gysma-sante.mygympro.club/">
+<meta property="og:image" content="https://gysma-sante.mygympro.club/assets/img/logo-gysma.jpg">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,700;12..96,800&family=Figtree:wght@400;500;600;700&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="assets/css/style.css?v=dev">
+<script type="application/ld+json">
+{"@context":"https://schema.org","@type":"EducationalOrganization","name":"Gysma Santé","url":"https://gysma-sante.mygympro.club/","logo":"https://gysma-sante.mygympro.club/assets/img/logo-gysma.jpg","email":"gysmaacademy@gmail.com","telephone":["+212635418538","+212649866050","+212663063276"],"address":{"@type":"PostalAddress","addressCountry":"MA"},"subOrganization":[{"@type":"EducationalOrganization","name":"Institut Ibn Sina"},{"@type":"EducationalOrganization","name":"École de Santé Larmen"}]}
+</script>
 </head>
-<body>
+<body data-page="home">
+<a class="skip" href="#contenu">Aller au contenu</a>
 
 <header class="top">
   <div class="wrap">
-    <a class="brand" href="#accueil" aria-label="Gysma Santé, accueil">
+    <a class="brand" href="index.html" aria-label="Gysma Santé, accueil">
       <span class="seals" aria-hidden="true">
         <span class="seal"><img src="assets/img/logo-ibn-sina.jpg" alt=""></span>
         <span class="seal dark"><img src="assets/img/logo-gysma.jpg" alt=""></span>
@@ -28,36 +36,48 @@
       </span>
       <span class="name">Gysma Santé</span>
     </a>
-    <nav aria-label="Navigation principale">
-      <a href="#formations">Formations</a>
-      <a href="#inscription">Inscription</a>
-      <a href="#contact">Contact</a>
+    <nav id="nav" aria-label="Navigation principale">
+      <a href="calendrier.html">Calendrier</a>
+      <a href="index.html#formations">Formations</a>
+      <a href="actualites.html">Actualités</a>
+      <a href="ressources.html">Ressources</a>
+      <a href="espace-membre.html" class="nav-member">Espace membre</a>
     </nav>
-    <a class="btn btn-wa" data-wa href="#" target="_blank" rel="noopener">
+    <a class="btn btn-wa" data-wa href="#">
       <svg class="wa-ico" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-wa"/></svg><span>Nous écrire</span>
     </a>
+    <button class="menu-btn" id="menu-btn" type="button" aria-expanded="false" aria-controls="nav" aria-label="Menu"><span></span></button>
   </div>
 </header>
 
-<main id="accueil">
+<main id="contenu">
   <section class="hero">
     <div class="wrap hero-grid">
       <div>
-        <h1>Formez-vous aux métiers de la santé de demain.</h1>
+        <h1><span aria-hidden="true">Ne ratez plus aucune <span class="rot-line"><span class="rot" id="rot">formation</span></span></span><span class="sr">Ne ratez plus aucune formation, session, masterclass ou certification</span></h1>
         <svg class="ecg" viewBox="0 0 700 70" preserveAspectRatio="none" aria-hidden="true">
           <path d="M0 40 H190 L208 40 L222 14 L238 62 L254 4 L270 52 L284 40 H420 L436 40 L448 24 L462 54 L474 40 H688"/>
           <circle cx="688" cy="40" r="7"/>
         </svg>
-        <p class="lede">75 formations qualifiantes en médico-esthétique, en pratique médicale et en métiers paramédicaux, avec certificat reconnu et formateurs du terrain. Choisissez votre formation, écrivez-nous sur WhatsApp, on s’occupe du reste.</p>
+        <p class="lede">Toutes les dates de nos formations santé et esthétique au Maroc, au même endroit.</p>
         <div class="actions">
-          <a class="btn btn-wa" data-wa data-msg="Bonjour Gysma Santé, je souhaite avoir des informations sur vos formations." href="#" target="_blank" rel="noopener">
+          <a class="btn btn-dark" href="calendrier.html">
+            <svg class="i" viewBox="0 0 24 24" aria-hidden="true"><rect x="3.5" y="5" width="17" height="15" rx="2"/><path d="M3.5 10h17M8 3v4M16 3v4"/></svg>Voir le calendrier
+          </a>
+          <a class="btn btn-wa" data-wa data-msg="Bonjour Gysma Santé, je souhaite parler à un conseiller au sujet de vos formations." data-label="Parler à un conseiller" href="#">
             <svg class="wa-ico" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-wa"/></svg>Parler à un conseiller
           </a>
-          <a class="btn btn-ghost" href="#formations">Voir les formations</a>
+        </div>
+        <div class="founder" id="founder">
+          <p><strong>Membre fondateur :</strong> les <span data-seats>100</span> premiers inscrits bénéficient d’un tarif préférentiel. <span class="muted">Jusqu’au <span id="founder-end"></span>.</span></p>
+          <div class="cd" id="countdown" role="timer" aria-label="Temps restant pour l’offre membre fondateur">
+            <span><b data-cd="d">–</b>jours</span><span><b data-cd="h">–</b>h</span><span><b data-cd="m">–</b>min</span><span><b data-cd="s">–</b>s</span>
+          </div>
+          <a class="founder-link" href="espace-membre.html">Devenir membre <svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg></a>
         </div>
       </div>
       <aside class="alliance" aria-labelledby="alliance-t">
-        <h2 id="alliance-t">Trois établissements, une même formation</h2>
+        <h2 id="alliance-t">Trois établissements, un seul agenda</h2>
         <p>Gysma Santé réunit l’expertise de trois centres pour vous former de la théorie à la pratique.</p>
         <ul>
           <li><span class="logo"><img src="assets/img/logo-ibn-sina.jpg" alt="Logo Institut Ibn Sina"></span><div><strong>Institut Ibn Sina</strong><span>Hijama, chiropraxie et acupuncture</span></div></li>
@@ -65,6 +85,97 @@
           <li><span class="logo"><img src="assets/img/logo-larmen.jpg" alt="Logo École de Santé Larmen"></span><div><strong>École de Santé Larmen</strong><span>Métiers paramédicaux, depuis 2022</span></div></li>
         </ul>
       </aside>
+    </div>
+  </section>
+
+  <section class="upcoming" aria-labelledby="up-t">
+    <div class="wrap">
+      <div class="sec-head">
+        <div>
+          <p class="kicker">Agenda</p>
+          <h2 id="up-t">Les prochaines dates</h2>
+        </div>
+        <div class="car-nav">
+          <button class="ico-btn" type="button" id="c-prev" aria-label="Sessions précédentes"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M15 6l-6 6 6 6"/></svg></button>
+          <button class="ico-btn" type="button" id="c-next" aria-label="Sessions suivantes"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></button>
+        </div>
+      </div>
+    </div>
+    <div class="track" id="upcoming" tabindex="0" aria-label="Prochaines sessions"></div>
+    <div class="wrap">
+      <p class="empty" id="s-none" hidden>Aucune session ne correspond. Essayez un autre mot ou <a data-wa href="#">demandez une date sur WhatsApp</a>.</p>
+      <form class="finder" id="s-form" role="search">
+        <div class="search">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4"/></svg>
+          <input id="s-q" type="search" placeholder="Formation, ville, établissement…" aria-label="Rechercher une session">
+        </div>
+        <p class="counter" aria-live="polite"><strong id="s-count">0 sessions à venir</strong></p>
+        <a class="link-arrow" href="calendrier.html">Tout le calendrier <svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg></a>
+      </form>
+    </div>
+  </section>
+
+  <section class="urgent" aria-labelledby="urg-t">
+    <div class="wrap">
+      <div class="sec-head" data-rv>
+        <div>
+          <p class="kicker hot">Inscriptions bientôt closes</p>
+          <h2 id="urg-t">À ne pas laisser passer</h2>
+        </div>
+      </div>
+      <ul class="srows" id="urgent"></ul>
+    </div>
+  </section>
+
+  <section class="paths" aria-labelledby="paths-t">
+    <div class="wrap">
+      <div class="sec-head" data-rv>
+        <div>
+          <p class="kicker">Quatre façons d’apprendre</p>
+          <h2 id="paths-t">Choisissez votre parcours</h2>
+        </div>
+      </div>
+      <ul class="path-grid">
+        <li class="path" data-rv>
+          <svg class="pi" viewBox="0 0 24 24" aria-hidden="true"><path d="M2 9l10-5 10 5-10 5z"/><path d="M6 11v5c3 2 9 2 12 0v-5"/></svg>
+          <h3>Se former</h3>
+          <p>Certifications et cursus longs pour apprendre un métier : kinésithérapie en 3 ans, aide-soignant, délégué médical…</p>
+          <p class="pc" data-type-count="certification"></p>
+          <a class="link-arrow" href="calendrier.html?type=certification">Voir les rentrées <svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg></a>
+        </li>
+        <li class="path" data-rv>
+          <svg class="pi" viewBox="0 0 24 24" aria-hidden="true"><path d="M18 3l3 3-9.5 9.5-4 1 1-4z"/><path d="M4 20h7"/></svg>
+          <h3>Pratiquer</h3>
+          <p>Les ateliers pratiques du mois : fillers, botox, PRP, échographie, hijama… en petits groupes.</p>
+          <p class="pc" data-type-count="atelier"></p>
+          <a class="link-arrow" href="calendrier.html?type=atelier">Voir les ateliers <svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg></a>
+        </li>
+        <li class="path" data-rv>
+          <svg class="pi" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l2.6 5.3 5.9.9-4.3 4.1 1 5.8L12 16.4 6.8 19.1l1-5.8L3.5 9.2l5.9-.9z"/></svg>
+          <h3>Se perfectionner</h3>
+          <p>Masterclass et journées spéciales avec des experts : complications, nouvelles techniques, cas cliniques.</p>
+          <p class="pc" data-type-count="masterclass"></p>
+          <a class="link-arrow" href="calendrier.html?type=masterclass">Voir les masterclass <svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg></a>
+        </li>
+        <li class="path path-dark" data-rv>
+          <svg class="pi" viewBox="0 0 24 24" aria-hidden="true"><circle cx="9" cy="8" r="3"/><path d="M3 20c0-3.3 2.7-6 6-6s6 2.7 6 6"/><path d="M16 11l2 2 4-4"/></svg>
+          <h3>Apprendre en cabinet</h3>
+          <p>Un stage individuel aux côtés d’un praticien en activité, à votre rythme, sur de vrais cas.</p>
+          <p class="pc" data-type-count="stage"></p>
+          <a class="btn btn-lime" data-wa data-label="Demande de mentor" data-msg="Bonjour Gysma Santé, je souhaite faire un stage individuel en cabinet avec un praticien (mentor). Domaine qui m’intéresse : …" href="#">Demander un mentor</a>
+        </li>
+      </ul>
+    </div>
+  </section>
+
+  <section class="keys" aria-label="Chiffres clés">
+    <div class="wrap">
+      <ul>
+        <li data-rv><b id="k-formations" data-count="75">75</b><span>formations</span></li>
+        <li data-rv><b id="k-etabs" data-count="3">3</b><span>établissements</span></li>
+        <li data-rv><b id="k-month" data-count="0">0</b><span id="k-month-l">sessions ce mois-ci</span></li>
+        <li data-rv><b id="k-trained" data-count="0">0</b><span>stagiaires formés</span></li>
+      </ul>
     </div>
   </section>
 
@@ -85,8 +196,8 @@
     <div class="wrap">
       <div class="cat-head">
         <div>
-          <h2 id="cat-t">Nos formations</h2>
-          <p class="lede">Cochez une ou plusieurs formations, puis envoyez votre demande en un message WhatsApp. Ou touchez l’icône verte pour demander une seule formation.</p>
+          <h2 id="cat-t">Nos <span data-total>75</span> formations</h2>
+          <p class="lede">Touchez une formation pour voir son programme et ses dates. Cochez-en plusieurs pour tout demander en un seul message WhatsApp, ou touchez l’icône verte pour une seule.</p>
         </div>
         <div class="search">
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4"/></svg>
@@ -94,6 +205,13 @@
         </div>
       </div>
       <div class="tabs" role="tablist" aria-label="Catégories" id="tabs"></div>
+      <div class="filters" role="group" aria-label="Filtres">
+        <label><span>Ville</span><select id="f-ville"></select></label>
+        <label><span>Mois</span><select id="f-mois"></select></label>
+        <label><span>Niveau</span><select id="f-niveau"></select></label>
+        <p class="fcount"><strong id="cat-count"></strong> <button type="button" class="linkbtn" id="cat-reset">Réinitialiser</button></p>
+      </div>
+      <p class="hint" id="cat-hint" hidden>Seules les formations avec une session programmée dans cette ville ou ce mois sont affichées. Les autres restent disponibles sur demande.</p>
       <div id="groups"></div>
       <p class="empty" id="empty" hidden>Aucune formation ne correspond à votre recherche. Écrivez-nous sur WhatsApp : nous proposons aussi des formations sur demande.</p>
     </div>
@@ -101,12 +219,30 @@
 
   <section class="steps" id="inscription" aria-labelledby="steps-t">
     <div class="wrap">
-      <h2 id="steps-t">S’inscrire en trois étapes</h2>
+      <h2 id="steps-t">Réserver en trois étapes</h2>
       <ol>
-        <li><h3>Choisissez votre formation</h3><p>Parcourez le catalogue et sélectionnez une ou plusieurs formations.</p></li>
-        <li><h3>Envoyez-nous un message</h3><p>Votre demande part directement sur notre WhatsApp, déjà rédigée.</p></li>
-        <li><h3>Recevez votre programme</h3><p>Un conseiller vous répond avec les dates, le tarif et les modalités d’inscription.</p></li>
+        <li data-rv><h3>Choisissez votre date</h3><p>Dans le calendrier ou sur la page d’une formation, repérez la session qui vous convient.</p></li>
+        <li data-rv><h3>Envoyez-nous un message</h3><p>« Réserver ma place » ouvre WhatsApp avec un message déjà rédigé : formation, date et ville.</p></li>
+        <li data-rv><h3>Recevez la confirmation</h3><p>Un conseiller vous confirme la place, le programme et les modalités d’inscription.</p></li>
       </ol>
+    </div>
+  </section>
+
+  <section class="faq-sec" id="faq" aria-labelledby="faq-t">
+    <div class="wrap faq-grid">
+      <div>
+        <p class="kicker">FAQ</p>
+        <h2 id="faq-t">Vos questions, nos réponses</h2>
+        <p class="lede">Une autre question ? Un conseiller vous répond sur WhatsApp.</p>
+      </div>
+      <div class="faq">
+        <details><summary>Les certificats sont-ils reconnus ?</summary><div class="faq-a"><p>Chaque formation se termine par une évaluation et la remise d’un certificat de l’établissement qui l’organise : Gysma Santé, l’Institut Ibn Sina ou l’École de Santé Larmen. Pour les métiers réglementés au Maroc, l’exercice reste soumis à la réglementation en vigueur : un conseiller vous explique ce que permet le certificat selon votre profil avant l’inscription.</p></div></details>
+        <details><summary>Qui peut s’inscrire ?</summary><div class="faq-a"><p>Cela dépend de la formation. Les formations « Pour tous » sont ouvertes à tous les profils. Les formations « Pour médecins » s’adressent aux médecins et professionnels de santé. En médico-esthétique, les actes injectables sont réservés aux professionnels habilités. Les prérequis sont indiqués sur la page de chaque formation.</p></div></details>
+        <details><summary>Comment réserver ma place ?</summary><div class="faq-a"><p>Choisissez une session dans le calendrier et touchez « Réserver ma place » : WhatsApp s’ouvre avec un message déjà rédigé (formation, date, ville). Un conseiller vous confirme la place et les modalités d’inscription.</p></div></details>
+        <details><summary>Puis-je payer en plusieurs fois ?</summary><div class="faq-a"><p>Des facilités de paiement sont possibles selon la formation, en particulier pour les cursus longs comme la kinésithérapie. Demandez les modalités à votre conseiller au moment de réserver.</p></div></details>
+        <details><summary>Où ont lieu les formations ?</summary><div class="faq-a"><p>Les sessions ont lieu à Casablanca, Rabat, Marrakech et Fès, dans les locaux de nos établissements ou de leurs partenaires. La ville est indiquée sur chaque session, et l’adresse exacte vous est communiquée à la réservation.</p></div></details>
+        <details><summary>Proposez-vous des formations en ligne ?</summary><div class="faq-a"><p>Nos formations sont avant tout pratiques et se déroulent en présentiel. Certaines parties théoriques peuvent être suivies à distance selon la formation : demandez-le à votre conseiller.</p></div></details>
+      </div>
     </div>
   </section>
 
@@ -127,13 +263,27 @@
         <button class="btn btn-wa" type="submit"><svg class="wa-ico" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-wa"/></svg>Envoyer sur WhatsApp</button>
       </form>
     </div>
+    <div class="wrap">
+      <div class="final" data-rv>
+        <h2>Toutes vos formations santé, au même endroit.</h2>
+        <div class="actions">
+          <a class="btn btn-dark" href="calendrier.html">Voir le calendrier</a>
+          <a class="btn btn-wa" data-wa href="#"><svg class="wa-ico" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-wa"/></svg>Écrire sur WhatsApp</a>
+        </div>
+      </div>
+    </div>
   </section>
 </main>
 
 <footer>
   <div class="wrap">
-    <span>© <span id="yr"></span> Gysma Santé · Institut Ibn Sina · École de Santé Larmen</span>
-    <span>Formations des métiers d’avenir</span>
+    <nav class="foot-nav" aria-label="Pied de page">
+      <a href="calendrier.html">Calendrier</a><a href="index.html#formations">Formations</a><a href="actualites.html">Actualités</a><a href="ressources.html">Ressources</a><a href="espace-membre.html">Espace membre</a><a href="index.html#faq">FAQ</a><a href="index.html#contact">Contact</a>
+    </nav>
+    <div class="foot-line">
+      <span>© <span data-yr></span> Gysma Santé · Institut Ibn Sina · École de Santé Larmen</span>
+      <span>Formations des métiers d’avenir</span>
+    </div>
   </div>
 </footer>
 
@@ -143,7 +293,7 @@
   <a class="btn btn-wa" id="sel-send" href="#" target="_blank" rel="noopener"><svg class="wa-ico" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-wa"/></svg><span>Envoyer ma demande</span></a>
 </div>
 
-<a class="fab" id="fab" data-wa data-msg="Bonjour Gysma Santé, je souhaite avoir des informations sur vos formations." href="#" target="_blank" rel="noopener" aria-label="Écrire sur WhatsApp">
+<a class="fab" id="fab" data-wa href="#" aria-label="Écrire sur WhatsApp">
   <svg viewBox="0 0 24 24" aria-hidden="true"><use href="#i-wa"/></svg>
 </a>
 
@@ -151,6 +301,8 @@
   <symbol id="i-wa" viewBox="0 0 24 24"><path fill="currentColor" d="M17.5 14.4c-.3-.1-1.7-.8-2-.9-.3-.1-.5-.1-.7.1-.2.3-.8.9-.9 1.1-.2.2-.3.2-.6.1-.3-.1-1.2-.5-2.3-1.4-.9-.8-1.4-1.7-1.6-2-.2-.3 0-.5.1-.6l.4-.5c.1-.2.2-.3.3-.5.1-.2 0-.4 0-.5l-.9-2.2c-.2-.6-.5-.5-.7-.5h-.6c-.2 0-.5.1-.8.4-.3.3-1 1-1 2.5s1.1 2.9 1.2 3.1c.1.2 2.1 3.2 5.1 4.5.7.3 1.3.5 1.7.6.7.2 1.4.2 1.9.1.6-.1 1.7-.7 2-1.4.2-.7.2-1.2.2-1.4-.1-.1-.3-.2-.6-.3zM12 21.8c-1.8 0-3.5-.5-5-1.4l-.4-.2-3.7 1 1-3.6-.2-.4a9.8 9.8 0 01-1.5-5.2C2.2 6.6 6.6 2.2 12 2.2c2.6 0 5.1 1 6.9 2.9a9.7 9.7 0 012.9 6.9c0 5.4-4.4 9.8-9.8 9.8zm8.4-18.2A11.8 11.8 0 0012 .2C5.5.2.2 5.5.2 12c0 2.1.5 4.1 1.6 5.9L.1 24l6.3-1.6c1.7.9 3.7 1.4 5.6 1.4 6.5 0 11.8-5.3 11.8-11.8 0-3.2-1.2-6.1-3.4-8.4z"/></symbol>
 </svg>
 
-<script src="assets/js/main.js?v=dev" defer></script>
+<script src="assets/js/data.js?v=dev" defer></script>
+<script src="assets/js/sessions.js?v=dev" defer></script>
+<script src="assets/js/app.js?v=dev" defer></script>
 </body>
 </html>

@@ -1,0 +1,5 @@
+User-agent: *
+Allow: /
+Disallow: /espace-membre.html
+
+Sitemap: https://gysma-sante.mygympro.club/sitemap.xml

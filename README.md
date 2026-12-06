@@ -1,24 +1,36 @@
-# Gysma Santé – site des formations
+# Gysma Santé – plateforme-agenda des formations
 
-Site vitrine statique (HTML / CSS / JS, sans build) de Gysma Santé, Institut Ibn Sina et École de Santé Larmen :
-catalogue de 75 formations, sélection multiple et inscription par WhatsApp.
+Site statique (HTML / CSS / JS, sans build) de Gysma Santé, Institut Ibn Sina et École de Santé Larmen :
+agenda des sessions, catalogue de 75 formations, fiches détaillées, espace membre et réservation par WhatsApp.
 
 ## Structure
 
 ```
-index.html            page unique
+index.html            accueil : hero, prochaines dates, urgences, parcours, chiffres, catalogue, FAQ, contact
+calendrier.html       calendrier filtrable (vue liste / vue mois)
+formation.html        fiche détail d'une formation (formation.html?f=botox-et-filler)
+actualites.html       articles courts
+ressources.html       guides, vidéos, conseils pour lancer son cabinet
+espace-membre.html    profil, favoris, rappels de dates, historique des demandes
+assets/js/data.js     configuration + catalogue + contenu des fiches
+assets/js/sessions.js LES DATES DU CALENDRIER (une ligne = une session)
+assets/js/app.js      logique du site
 assets/css/style.css  styles (thème clair / sombre automatique)
-assets/js/main.js     configuration + catalogue + logique
-assets/img/           logos des trois établissements, favicon
+sitemap.xml, robots.txt
 ```
 
 ## Modifier le contenu
 
-Tout se règle en haut de `assets/js/main.js` :
+- **Dates des sessions** : `assets/js/sessions.js`. Le nom de la formation doit être écrit exactement comme dans le catalogue.
+  Les sessions passées disparaissent seules ; « À ne pas laisser passer » et les compteurs se calculent seuls.
+- **Configuration** (`assets/js/data.js`) : `WHATSAPP`, `PHONES`, `EMAIL`, `FOUNDER_DEADLINE` (fin du compte à rebours
+  « membre fondateur »), `STAGIAIRES_FORMES` (chiffre clé), établissements, villes.
+- **Catalogue** : `CATALOGUE` ; niveau avancé : `AVANCE` ; établissement par formation : `ETAB_PAR_FORMATION`.
+- **Fiches détail** : modèle par catégorie (`MODELES`), personnalisable formation par formation (`FICHES`).
+- **Articles et ressources** : directement dans `actualites.html` et `ressources.html`.
 
-- `WHATSAPP` : numéro qui reçoit les demandes (format international sans `+`, ex. `212635418538`) ;
-- `PHONES`, `EMAIL` : coordonnées affichées dans « Contact » ;
-- `CATALOGUE` : catégories et formations (les compteurs et la liste du formulaire se mettent à jour seuls).
+L'espace membre n'a pas de serveur : profil, favoris, rappels et historique sont enregistrés dans le navigateur du visiteur.
+Toutes les demandes partent sur WhatsApp.
 
 ## Lancer en local
 
@@ -26,11 +38,7 @@ Tout se règle en haut de `assets/js/main.js` :
 python3 -m http.server 8080   # puis http://localhost:8080
 ```
 
-## Mise en ligne
-
-Copier les fichiers tels quels sur n'importe quel hébergement statique (cPanel, GitHub Pages, Netlify…).
-
 ## Production
 
 https://gysma-sante.mygympro.club (cPanel Namecheap, derrière Cloudflare). Déployer : `./scripts/deploy.sh`
-(versionne automatiquement les CSS/JS pour vider le cache Cloudflare).
+(versionne automatiquement les CSS/JS de toutes les pages pour vider le cache Cloudflare).

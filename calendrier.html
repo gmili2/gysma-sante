@@ -1,0 +1,120 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Calendrier des formations santé et esthétique au Maroc | Gysma Santé</title>
+<meta name="description" content="Toutes les sessions de formation santé et médico-esthétique à Casablanca, Rabat, Marrakech et Fès : dates, prix en DH, places restantes. Vue liste ou vue mois, réservation sur WhatsApp.">
+<meta name="theme-color" content="#17573F">
+<link rel="canonical" href="https://gysma-sante.mygympro.club/calendrier.html">
+<link rel="icon" type="image/png" href="assets/img/favicon.png">
+<meta property="og:type" content="website">
+<meta property="og:locale" content="fr_MA">
+<meta property="og:site_name" content="Gysma Santé">
+<meta property="og:title" content="Calendrier des formations santé et esthétique au Maroc | Gysma Santé">
+<meta property="og:description" content="Toutes les sessions de formation santé et médico-esthétique à Casablanca, Rabat, Marrakech et Fès : dates, prix en DH, places restantes. Vue liste ou vue mois, réservation sur WhatsApp.">
+<meta property="og:image" content="https://gysma-sante.mygympro.club/assets/img/logo-gysma.jpg">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,700;12..96,800&family=Figtree:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="assets/css/style.css?v=dev">
+</head>
+<body data-page="calendrier">
+<a class="skip" href="#contenu">Aller au contenu</a>
+
+<header class="top">
+  <div class="wrap">
+    <a class="brand" href="index.html" aria-label="Gysma Santé, accueil">
+      <span class="seals" aria-hidden="true">
+        <span class="seal"><img src="assets/img/logo-ibn-sina.jpg" alt=""></span>
+        <span class="seal dark"><img src="assets/img/logo-gysma.jpg" alt=""></span>
+        <span class="seal"><img src="assets/img/logo-larmen.jpg" alt=""></span>
+      </span>
+      <span class="name">Gysma Santé</span>
+    </a>
+    <nav id="nav" aria-label="Navigation principale">
+      <a href="calendrier.html" aria-current="page">Calendrier</a>
+      <a href="index.html#formations">Formations</a>
+      <a href="actualites.html">Actualités</a>
+      <a href="ressources.html">Ressources</a>
+      <a href="espace-membre.html" class="nav-member">Espace membre</a>
+    </nav>
+    <a class="btn btn-wa" data-wa href="#">
+      <svg class="wa-ico" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-wa"/></svg><span>Nous écrire</span>
+    </a>
+    <button class="menu-btn" id="menu-btn" type="button" aria-expanded="false" aria-controls="nav" aria-label="Menu"><span></span></button>
+  </div>
+</header>
+
+<main id="contenu">
+  <section class="page-hero">
+    <div class="wrap">
+      <p class="kicker">Calendrier</p>
+      <h1>Toutes les dates, mois par mois</h1>
+      <p class="lede">Ateliers, certifications, masterclass et stages à Casablanca, Rabat, Marrakech et Fès. Filtrez, puis réservez votre place sur WhatsApp.</p>
+    </div>
+  </section>
+
+  <section class="cal">
+    <div class="wrap">
+      <div class="cal-bar">
+        <div class="search"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4"/></svg><input id="k-q" type="search" placeholder="Formation, ville, établissement…" aria-label="Rechercher une session"></div>
+        <div class="viewtoggle" role="group" aria-label="Affichage">
+          <button class="vt" type="button" data-view="liste" aria-pressed="true"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 6h13M8 12h13M8 18h13M3.5 6h.01M3.5 12h.01M3.5 18h.01"/></svg>Liste</button>
+          <button class="vt" type="button" data-view="mois" aria-pressed="false"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><rect x="3.5" y="5" width="17" height="15" rx="2"/><path d="M3.5 10h17M8 3v4M16 3v4"/></svg>Mois</button>
+        </div>
+      </div>
+      <div class="filters" role="group" aria-label="Filtres">
+        <label><span>Catégorie</span><select id="k-cat"></select></label>
+        <label><span>Ville</span><select id="k-ville"></select></label>
+        <label><span>Mois</span><select id="k-mois"></select></label>
+        <label><span>Format</span><select id="k-type"></select></label>
+        <label><span>Établissement</span><select id="k-etab"></select></label>
+        <p class="fcount"><strong id="k-count" aria-live="polite"></strong> <button type="button" class="linkbtn" data-reset>Réinitialiser</button></p>
+      </div>
+      <ul class="legend" aria-label="Légende des formats">
+        <li><i class="t-certification"></i>Certification</li><li><i class="t-atelier"></i>Atelier pratique</li><li><i class="t-masterclass"></i>Masterclass</li><li><i class="t-stage"></i>Stage en cabinet</li>
+      </ul>
+      <div id="v-liste"></div>
+      <div id="v-mois" hidden></div>
+    </div>
+  </section>
+
+  <section class="cta-band">
+    <div class="wrap">
+      <div class="final" data-rv>
+        <h2>Toutes vos formations santé, au même endroit.</h2>
+        <div class="actions">
+          <a class="btn btn-dark" href="calendrier.html">Voir le calendrier</a>
+          <a class="btn btn-wa" data-wa href="#"><svg class="wa-ico" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-wa"/></svg>Écrire sur WhatsApp</a>
+        </div>
+      </div>
+    </div>
+  </section>
+</main>
+
+<footer>
+  <div class="wrap">
+    <nav class="foot-nav" aria-label="Pied de page">
+      <a href="calendrier.html">Calendrier</a><a href="index.html#formations">Formations</a><a href="actualites.html">Actualités</a><a href="ressources.html">Ressources</a><a href="espace-membre.html">Espace membre</a><a href="index.html#faq">FAQ</a><a href="index.html#contact">Contact</a>
+    </nav>
+    <div class="foot-line">
+      <span>© <span data-yr></span> Gysma Santé · Institut Ibn Sina · École de Santé Larmen</span>
+      <span>Formations des métiers d’avenir</span>
+    </div>
+  </div>
+</footer>
+
+<a class="fab" id="fab" data-wa href="#" aria-label="Écrire sur WhatsApp">
+  <svg viewBox="0 0 24 24" aria-hidden="true"><use href="#i-wa"/></svg>
+</a>
+
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <symbol id="i-wa" viewBox="0 0 24 24"><path fill="currentColor" d="M17.5 14.4c-.3-.1-1.7-.8-2-.9-.3-.1-.5-.1-.7.1-.2.3-.8.9-.9 1.1-.2.2-.3.2-.6.1-.3-.1-1.2-.5-2.3-1.4-.9-.8-1.4-1.7-1.6-2-.2-.3 0-.5.1-.6l.4-.5c.1-.2.2-.3.3-.5.1-.2 0-.4 0-.5l-.9-2.2c-.2-.6-.5-.5-.7-.5h-.6c-.2 0-.5.1-.8.4-.3.3-1 1-1 2.5s1.1 2.9 1.2 3.1c.1.2 2.1 3.2 5.1 4.5.7.3 1.3.5 1.7.6.7.2 1.4.2 1.9.1.6-.1 1.7-.7 2-1.4.2-.7.2-1.2.2-1.4-.1-.1-.3-.2-.6-.3zM12 21.8c-1.8 0-3.5-.5-5-1.4l-.4-.2-3.7 1 1-3.6-.2-.4a9.8 9.8 0 01-1.5-5.2C2.2 6.6 6.6 2.2 12 2.2c2.6 0 5.1 1 6.9 2.9a9.7 9.7 0 012.9 6.9c0 5.4-4.4 9.8-9.8 9.8zm8.4-18.2A11.8 11.8 0 0012 .2C5.5.2.2 5.5.2 12c0 2.1.5 4.1 1.6 5.9L.1 24l6.3-1.6c1.7.9 3.7 1.4 5.6 1.4 6.5 0 11.8-5.3 11.8-11.8 0-3.2-1.2-6.1-3.4-8.4z"/></symbol>
+</svg>
+
+<script src="assets/js/data.js?v=dev" defer></script>
+<script src="assets/js/sessions.js?v=dev" defer></script>
+<script src="assets/js/app.js?v=dev" defer></script>
+</body>
+</html>
