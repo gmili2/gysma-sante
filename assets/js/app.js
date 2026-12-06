@@ -224,6 +224,23 @@ if (faqs.length) {
 }
 function addLD(obj) { const s = document.createElement("script"); s.type = "application/ld+json"; s.textContent = JSON.stringify(obj); document.head.appendChild(s); }
 
+// Vidéos Facebook (blocs [data-videos])
+$$("[data-videos]").forEach(box => {
+  const list = typeof VIDEOS !== "undefined" ? VIDEOS : [];
+  if (!list.length) { const sec = box.closest("[data-videos-section]"); if (sec) sec.hidden = true; return; }
+  const play = '<svg class="play" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="11"/><path d="M10 8l6 4-6 4z"/></svg>';
+  box.innerHTML = list.map(v => {
+    const e = ETABLISSEMENTS[v.etab] || ETABLISSEMENTS.gysma;
+    const direct = /facebook\.com\/(reel\/\d+|[^/]+\/videos\/\d+|watch\/?\?v=\d+)/.test(v.url);
+    const cap = '<figcaption><strong>' + esc(v.titre) + "</strong>" + etabChip(v.etab || "gysma") + "</figcaption>";
+    if (direct) return '<figure class="vid"><div class="vid-frame"><iframe src="https://www.facebook.com/plugins/video.php?href=' +
+      encodeURIComponent(v.url) + '&show_text=false" title="' + esc(v.titre) + '" loading="lazy" allow="autoplay; clipboard-write; encrypted-media; picture-in-picture; web-share" allowfullscreen></iframe></div>' + cap + "</figure>";
+    return '<figure class="vid"><a class="vid-frame vid-poster" href="' + esc(v.url) + '" target="_blank" rel="noopener" aria-label="Voir la vidéo « ' + esc(v.titre) + ' » sur Facebook">' +
+      '<span class="poster-logo' + (e.dark ? " dark" : "") + '"><img src="' + e.logo + '" alt="" loading="lazy"></span>' + play +
+      '<span class="poster-cta">Voir sur Facebook</span></a>' + cap + "</figure>";
+  }).join("");
+});
+
 // Coordonnées (bloc contact)
 const lines = $("#lines");
 if (lines) {

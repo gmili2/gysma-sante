@@ -546,3 +546,23 @@ footer .foot-line{display:flex;flex-wrap:wrap;gap:10px 30px;justify-content:spac
 .path-grid [data-rv]:nth-child(3),.keys [data-rv]:nth-child(3),.steps [data-rv]:nth-child(3){transition-delay:.16s}
 .path-grid [data-rv]:nth-child(4),.keys [data-rv]:nth-child(4){transition-delay:.24s}
 @media (prefers-reduced-motion:reduce){.js [data-rv]{opacity:1;translate:none}}
+
+/* Vidéos */
+.videos{padding:clamp(50px,7vw,80px) 0 0}
+.vid-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(240px,300px));gap:18px;margin-bottom:28px}
+.vid{margin:0;display:grid;gap:10px}
+.vid-frame{position:relative;display:block;aspect-ratio:9/16;border-radius:22px;overflow:hidden;background:var(--green-deep)}
+.vid-frame iframe{position:absolute;inset:0;width:100%;height:100%;border:0}
+.vid-poster{display:grid;place-items:center;text-decoration:none;color:#fff;background:radial-gradient(120% 80% at 50% 0%,#1d6b4e 0%,var(--green-deep) 60%,#071510 100%)}
+.vid-poster .poster-logo{position:absolute;top:18px;left:18px;width:52px;height:52px;border-radius:50%;background:#fff;overflow:hidden;box-shadow:0 0 0 3px rgba(255,255,255,.15)}
+.vid-poster .poster-logo.dark{background:#03302A}
+.vid-poster .poster-logo img{width:100%;height:100%;object-fit:contain}
+.vid-poster .play{width:76px;height:76px;transition:scale .25s}
+.vid-poster .play circle{fill:var(--lime)}
+.vid-poster .play path{fill:var(--on-lime)}
+.vid-poster:hover .play{scale:1.08}
+.vid-poster .poster-cta{position:absolute;bottom:18px;left:50%;translate:-50% 0;font-weight:700;font-size:.92rem;background:rgba(255,255,255,.12);border-radius:999px;padding:.5em 1em;white-space:nowrap}
+.vid figcaption{display:grid;gap:6px;justify-items:start}
+.vid figcaption strong{font-weight:700;line-height:1.25}
+.sub-sm{font-size:1.15rem;font-weight:700;margin:6px 0 14px;color:var(--ink-soft)}
+@media (max-width:560px){.vid-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}.vid-poster .play{width:56px;height:56px}.vid-poster .poster-logo{width:40px;height:40px;top:12px;left:12px}.vid-poster .poster-cta{font-size:.78rem;bottom:12px}}

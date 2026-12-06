@@ -24,6 +24,15 @@ const ETABLISSEMENTS = {
 
 const VILLES = ["Casablanca", "Rabat", "Marrakech", "Fès"];
 
+/* Vidéos Facebook affichées sur l'accueil et la page Ressources.
+   url : lien de la vidéo. Avec un lien complet (https://www.facebook.com/reel/123… ou …/videos/123…),
+   la vidéo se lit directement dans le site ; avec un lien de partage (facebook.com/share/…),
+   la carte ouvre la vidéo sur Facebook. */
+const VIDEOS = [
+  { titre:"Une ambiance de promo qu’on n’oublie pas", etab:"larmen", url:"https://www.facebook.com/share/r/1JYw24iPFY/" },
+  { titre:"La vie à l’École de Santé Larmen", etab:"larmen", url:"https://www.facebook.com/share/r/1P4dcY7ok7/" }
+];
+
 // Types de session (= les quatre parcours)
 const TYPES = {
   certification: { nom:"Certification",           court:"Certification", parcours:"Se former" },
