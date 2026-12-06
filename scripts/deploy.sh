@@ -16,5 +16,6 @@ for f in *.html; do
 done
 cp sitemap.xml robots.txt "$TMP/"
 chmod 644 "$TMP"/*
+chmod 755 "$TMP"   # mktemp crée le dossier en 700 : rsync recopierait ces droits sur la racine du site
 rsync -az -e "$SSH" "$TMP"/ "$SSH_TARGET:$SITE_DIR/"
 echo "✓ https://gysma-sante.mygympro.club"
