@@ -7,7 +7,7 @@ SITE_DIR=gysma-sante.mygympro.club
 SSH_TARGET=gmbimeor@server71-1.web-hosting.com
 SSH="ssh -i $HOME/.ssh/gmbijoux_deploy -p 21098 -o LogLevel=ERROR"
 cd "$(dirname "$0")/.."
-rsync -az --delete -e "$SSH" assets/ "$SSH_TARGET:$SITE_DIR/assets/"
+rsync -az --delete --exclude "img/video/" -e "$SSH" assets/ "$SSH_TARGET:$SITE_DIR/assets/"
 # Version des CSS/JS = date du déploiement : Cloudflare et les navigateurs reprennent la nouvelle version.
 V=$(date +%Y%m%d%H%M%S)
 TMP=$(mktemp -d); trap 'rm -rf "$TMP"' EXIT

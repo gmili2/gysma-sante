@@ -549,7 +549,7 @@ footer .foot-line{display:flex;flex-wrap:wrap;gap:10px 30px;justify-content:spac
 
 /* Vidéos */
 .videos{padding:clamp(50px,7vw,80px) 0 0}
-.vid-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(240px,300px));gap:18px;margin-bottom:28px}
+.vid-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:18px;margin-bottom:28px}
 .vid{margin:0;display:grid;gap:10px}
 .vid-frame{position:relative;display:block;aspect-ratio:9/16;border-radius:22px;overflow:hidden;background:var(--green-deep)}
 .vid-frame iframe{position:absolute;inset:0;width:100%;height:100%;border:0}
@@ -566,3 +566,42 @@ footer .foot-line{display:flex;flex-wrap:wrap;gap:10px 30px;justify-content:spac
 .vid figcaption strong{font-weight:700;line-height:1.25}
 .sub-sm{font-size:1.15rem;font-weight:700;margin:6px 0 14px;color:var(--ink-soft)}
 @media (max-width:560px){.vid-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}.vid-poster .play{width:56px;height:56px}.vid-poster .poster-logo{width:40px;height:40px;top:12px;left:12px}.vid-poster .poster-cta{font-size:.78rem;bottom:12px}}
+
+/* Vidéos hébergées sur le site */
+.vid-local video{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;background:#000}
+.vid-start{position:absolute;inset:0;display:grid;place-items:center;border:0;padding:0;cursor:pointer;background:linear-gradient(180deg,transparent 55%,rgba(0,0,0,.45))}
+.vid-start .play{width:68px;height:68px;transition:scale .25s;filter:drop-shadow(0 6px 18px rgba(0,0,0,.35))}
+.vid-start .play circle{fill:var(--lime)}
+.vid-start .play path{fill:var(--on-lime)}
+.vid-start:hover .play,.vid-start:focus-visible .play{scale:1.08}
+.vid-dur{position:absolute;right:12px;bottom:12px;color:#fff;font:600 .8rem/1 "Figtree",sans-serif;background:rgba(0,0,0,.55);border-radius:999px;padding:.4em .7em}
+@media (max-width:560px){.vid-start .play{width:52px;height:52px}}
+
+/* Avis vocaux */
+.avis-sec{padding:clamp(50px,7vw,80px) 0 clamp(30px,4vw,50px)}
+.avis-sec .lede{margin:.6em 0 0}
+.avis-list{list-style:none;margin:0 0 22px;padding:0;display:grid;grid-template-columns:repeat(auto-fill,minmax(290px,1fr));gap:12px}
+.avis{display:grid;grid-template-columns:auto 1fr auto;align-items:center;gap:12px;padding:12px 16px 12px 12px;border-radius:999px;background:var(--surface,#fff);box-shadow:inset 0 0 0 1px var(--line)}
+.avis.on{box-shadow:inset 0 0 0 1.5px var(--green)}
+.avis-btn{width:46px;height:46px;border-radius:50%;border:0;cursor:pointer;display:grid;place-items:center;background:var(--green);color:#fff;transition:scale .2s}
+.avis-btn:hover{scale:1.06}
+.avis-btn svg{width:20px;height:20px;fill:currentColor}
+.avis-btn .ic-pause,.avis.on .avis-btn .ic-play{display:none}
+.avis.on .avis-btn .ic-pause{display:inline}
+.avis-body{min-width:0;display:grid;gap:4px}
+.avis-who{margin:0;font-size:.85rem;color:var(--ink-soft)}
+.avis-who strong{color:var(--ink)}
+.avis-wave{display:flex;align-items:center;gap:2px;height:26px;cursor:pointer;border-radius:4px}
+.avis-wave i{flex:1;height:var(--h);border-radius:2px;background:var(--line);transition:background .15s}
+.avis-wave i.f{background:var(--green)}
+.avis-time{font:600 .82rem/1 "Figtree",sans-serif;color:var(--ink-soft);font-variant-numeric:tabular-nums;min-width:2.6em;text-align:right}
+.avis-list + .avis-moreBtn{display:flex;margin:0 auto}
+
+/* Carte du centre */
+.map{margin-top:26px;border-radius:22px;overflow:hidden;background:rgba(255,255,255,.06);box-shadow:inset 0 0 0 1px rgba(255,255,255,.12)}
+.map-frame{position:relative;aspect-ratio:16/10}
+.map-frame iframe{position:absolute;inset:0;width:100%;height:100%;border:0}
+.map-foot{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:12px;padding:14px 16px}
+.map-foot p{margin:0;display:grid;gap:2px}
+.map-foot span{font-size:.9rem;opacity:.75}
+.contact .map-foot .btn-dark{background:var(--lime);color:var(--on-lime)}

@@ -28,10 +28,42 @@ const VILLES = ["Casablanca", "Rabat", "Marrakech", "Fès"];
    url : lien de la vidéo. Avec un lien complet (https://www.facebook.com/reel/123… ou …/videos/123…),
    la vidéo se lit directement dans le site ; avec un lien de partage (facebook.com/share/…),
    la carte ouvre la vidéo sur Facebook. */
+// Vidéos : "src" = fichier hébergé sur le site (assets/media/videos), "url" = lien Facebook.
+// Pour en ajouter une : copier une ligne, changer le titre et le fichier.
 const VIDEOS = [
+  { titre:"Le marché du travail veut de la vraie pratique", etab:"larmen", src:"assets/media/videos/video-1.mp4", poster:"assets/media/videos/video-1.jpg", duree:"1:14" },
+  { titre:"La pratique encadrée, geste par geste", etab:"larmen", src:"assets/media/videos/video-4.mp4", poster:"assets/media/videos/video-4.jpg", duree:"0:52" },
+  { titre:"Témoignage d’une stagiaire", etab:"larmen", src:"assets/media/videos/video-5.mp4", poster:"assets/media/videos/video-5.jpg", duree:"0:54" },
+  { titre:"Découvrez l’École de Santé Larmen", etab:"larmen", src:"assets/media/videos/video-3.mp4", poster:"assets/media/videos/video-3.jpg", duree:"1:07" },
+  { titre:"Une question ? On vous répond", etab:"larmen", src:"assets/media/videos/video-2.mp4", poster:"assets/media/videos/video-2.jpg", duree:"0:29" },
   { titre:"Une ambiance de promo qu’on n’oublie pas", etab:"larmen", url:"https://www.facebook.com/share/r/1JYw24iPFY/" },
   { titre:"La vie à l’École de Santé Larmen", etab:"larmen", url:"https://www.facebook.com/share/r/1P4dcY7ok7/" }
 ];
+
+// Avis de stagiaires : messages vocaux (assets/media/avis). "nom" et "formation" sont facultatifs.
+const AVIS_AUDIO = [
+  { src:"assets/media/avis/avis-01.m4a", duree:"0:43" },
+  { src:"assets/media/avis/avis-02.m4a", duree:"3:45" },
+  { src:"assets/media/avis/avis-03.m4a", duree:"1:23" },
+  { src:"assets/media/avis/avis-04.m4a", duree:"0:47" },
+  { src:"assets/media/avis/avis-05.m4a", duree:"1:10" },
+  { src:"assets/media/avis/avis-06.m4a", duree:"0:38" },
+  { src:"assets/media/avis/avis-07.m4a", duree:"0:25" },
+  { src:"assets/media/avis/avis-08.m4a", duree:"1:04" },
+  { src:"assets/media/avis/avis-09.m4a", duree:"0:55" },
+  { src:"assets/media/avis/avis-10.m4a", duree:"1:31" },
+  { src:"assets/media/avis/avis-11.m4a", duree:"0:21" },
+  { src:"assets/media/avis/avis-12.m4a", duree:"1:00" },
+  { src:"assets/media/avis/avis-13.m4a", duree:"1:51" },
+  { src:"assets/media/avis/avis-14.m4a", duree:"0:59" }
+];
+
+// Localisation du centre (Google Maps)
+const CENTRE = {
+  nom: "École Gysma Larmen Santé",
+  maps: "https://share.google/cLFO1fifKYMoQ3b2J",
+  embed: "https://www.google.com/maps?q=Ecole+Gysma+Larmen+Sante&output=embed"
+};
 
 // Types de session (= les quatre parcours)
 const TYPES = {

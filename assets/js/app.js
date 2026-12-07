@@ -229,8 +229,13 @@ $$("[data-videos]").forEach(box => {
   const list = typeof VIDEOS !== "undefined" ? VIDEOS : [];
   if (!list.length) { const sec = box.closest("[data-videos-section]"); if (sec) sec.hidden = true; return; }
   const play = '<svg class="play" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="11"/><path d="M10 8l6 4-6 4z"/></svg>';
-  box.innerHTML = list.map(v => {
+  const max = parseInt(box.dataset.videos, 10) || list.length;
+  box.innerHTML = list.slice(0, max).map(v => {
     const e = ETABLISSEMENTS[v.etab] || ETABLISSEMENTS.gysma;
+    const cap0 = '<figcaption><strong>' + esc(v.titre) + "</strong>" + etabChip(v.etab || "gysma") + "</figcaption>";
+    if (v.src) return '<figure class="vid"><div class="vid-frame vid-local">' +
+      '<video src="' + esc(v.src) + '" poster="' + esc(v.poster || "") + '" preload="none" playsinline controlslist="nodownload" aria-label="' + esc(v.titre) + '"></video>' +
+      '<button type="button" class="vid-start" aria-label="Lire la vidéo « ' + esc(v.titre) + ' »">' + play + (v.duree ? '<span class="vid-dur">' + esc(v.duree) + "</span>" : "") + "</button></div>" + cap0 + "</figure>";
     const direct = /facebook\.com\/(reel\/\d+|[^/]+\/videos\/\d+|watch\/?\?v=\d+)/.test(v.url);
     const cap = '<figcaption><strong>' + esc(v.titre) + "</strong>" + etabChip(v.etab || "gysma") + "</figcaption>";
     if (direct) return '<figure class="vid"><div class="vid-frame"><iframe src="https://www.facebook.com/plugins/video.php?href=' +
@@ -239,6 +244,68 @@ $$("[data-videos]").forEach(box => {
       '<span class="poster-logo' + (e.dark ? " dark" : "") + '"><img src="' + e.logo + '" alt="" loading="lazy"></span>' + play +
       '<span class="poster-cta">Voir sur Facebook</span></a>' + cap + "</figure>";
   }).join("");
+  $$(".vid-start", box).forEach(b => b.addEventListener("click", () => {
+    const v = b.previousElementSibling;
+    v.controls = true; b.remove(); v.play().catch(() => {});
+  }));
+});
+
+// Un seul média à la fois : lancer une vidéo ou un avis met les autres en pause
+document.addEventListener("play", e => {
+  $$("video, audio").forEach(m => { if (m !== e.target && !m.paused) m.pause(); });
+}, true);
+
+// Avis vocaux de stagiaires (blocs [data-avis])
+$$("[data-avis]").forEach(box => {
+  const list = typeof AVIS_AUDIO !== "undefined" ? AVIS_AUDIO : [];
+  if (!list.length) { const sec = box.closest("[data-avis-section]"); if (sec) sec.hidden = true; return; }
+  const max = parseInt(box.dataset.avis, 10) || list.length;
+  const fmt = s => isFinite(s) ? Math.floor(s / 60) + ":" + String(Math.floor(s % 60)).padStart(2, "0") : "0:00";
+  const wave = Array.from({ length: 28 }, (_, i) => '<i style="--h:' + (30 + Math.round(70 * Math.abs(Math.sin(i * 1.7) * Math.cos(i * .45)))) + '%"></i>').join("");
+  box.innerHTML = list.map((a, i) =>
+    '<li class="avis' + (i >= max ? " avis-more" : "") + '"' + (i >= max ? " hidden" : "") + '>' +
+      '<button type="button" class="avis-btn" aria-label="Écouter l’avis ' + (i + 1) + '"><svg viewBox="0 0 24 24" aria-hidden="true"><path class="ic-play" d="M8 5.5v13l11-6.5z"/><path class="ic-pause" d="M7 5h3.5v14H7zM13.5 5H17v14h-3.5z"/></svg></button>' +
+      '<div class="avis-body"><p class="avis-who"><strong>' + esc(a.nom || "Stagiaire") + "</strong>" + (a.formation ? " · " + esc(a.formation) : "") + "</p>" +
+      '<div class="avis-wave" role="slider" tabindex="0" aria-label="Position de lecture" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0">' + wave + "</div></div>" +
+      '<span class="avis-time">' + esc(a.duree || "") + "</span>" +
+      '<audio preload="none" src="' + esc(a.src) + '"></audio></li>').join("");
+  const more = box.nextElementSibling;
+  if (more && more.matches(".avis-moreBtn")) {
+    if (list.length <= max) more.hidden = true;
+    more.addEventListener("click", () => { $$(".avis-more", box).forEach(li => li.hidden = false); more.hidden = true; });
+  }
+  $$(".avis", box).forEach((li, i) => {
+    const au = $("audio", li), btn = $(".avis-btn", li), wave = $(".avis-wave", li), time = $(".avis-time", li), bars = $$("i", wave);
+    const paint = () => {
+      const p = au.duration ? au.currentTime / au.duration : 0;
+      const n = Math.round(p * bars.length);
+      bars.forEach((b, k) => b.classList.toggle("f", k < n));
+      wave.setAttribute("aria-valuenow", Math.round(p * 100));
+      time.textContent = au.currentTime > 0 ? fmt(au.currentTime) : (list[i].duree || fmt(au.duration));
+    };
+    btn.addEventListener("click", () => { au.paused ? au.play().catch(() => {}) : au.pause(); });
+    au.addEventListener("play", () => li.classList.add("on"));
+    au.addEventListener("pause", () => li.classList.remove("on"));
+    au.addEventListener("ended", () => { au.currentTime = 0; paint(); });
+    au.addEventListener("timeupdate", paint);
+    const seek = p => {
+      const go = () => { au.currentTime = p * au.duration; paint(); };
+      if (au.duration) go(); else { au.addEventListener("loadedmetadata", go, { once: true }); au.load(); }
+    };
+    wave.addEventListener("click", e => { const r = wave.getBoundingClientRect(); seek(Math.min(1, Math.max(0, (e.clientX - r.left) / r.width))); });
+    wave.addEventListener("keydown", e => {
+      if (!au.duration || (e.key !== "ArrowRight" && e.key !== "ArrowLeft")) return;
+      e.preventDefault(); au.currentTime = Math.max(0, au.currentTime + (e.key === "ArrowRight" ? 5 : -5)); paint();
+    });
+  });
+});
+
+// Carte du centre (blocs [data-map])
+$$("[data-map]").forEach(box => {
+  if (typeof CENTRE === "undefined") { box.hidden = true; return; }
+  box.innerHTML = '<div class="map-frame"><iframe src="' + esc(CENTRE.embed) + '" title="Plan d’accès : ' + esc(CENTRE.nom) + '" loading="lazy" referrerpolicy="no-referrer-when-downgrade" allowfullscreen></iframe></div>' +
+    '<div class="map-foot"><p><strong>' + esc(CENTRE.nom) + '</strong><span>Venez nous rencontrer au centre.</span></p>' +
+    '<a class="btn btn-dark" href="' + esc(CENTRE.maps) + '" target="_blank" rel="noopener"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21s-7-6.2-7-11.5A7 7 0 0119 9.5C19 14.8 12 21 12 21z"/><circle cx="12" cy="9.5" r="2.5"/></svg>Itinéraire</a></div>';
 });
 
 // Coordonnées (bloc contact)
