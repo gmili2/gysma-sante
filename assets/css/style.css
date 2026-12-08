@@ -605,3 +605,4 @@ footer .foot-line{display:flex;flex-wrap:wrap;gap:10px 30px;justify-content:spac
 .map-foot p{margin:0;display:grid;gap:2px}
 .map-foot span{font-size:.9rem;opacity:.75}
 .contact .map-foot .btn-dark{background:var(--lime);color:var(--on-lime)}
+.form-note{margin:0;font-size:.82rem;opacity:.75}

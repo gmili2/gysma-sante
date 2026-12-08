@@ -13,7 +13,7 @@
    Les sessions passées disparaissent toutes seules du site.
    Sessions de démonstration : remplacez-les par vos vraies dates.
    ===================================================================== */
-const SESSIONS = [
+const SESSIONS = (window.SITE && window.SITE.sessions) || [
   // Décembre 2026
   { formation:"Botox et filler", date:"2026-12-12", fin:"2026-12-13", type:"atelier", ville:"Casablanca", etab:"gysma", prix:5500, places:3 },
   { formation:"Cupping thérapie (hijama)", date:"2026-12-12", fin:"2026-12-13", type:"atelier", ville:"Fès", etab:"ibnsina", prix:1500, places:6 },

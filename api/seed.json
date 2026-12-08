@@ -1,0 +1,1251 @@
+{
+ "settings": {
+  "whatsapp": "212635418538",
+  "phones": [
+   "+212 6 35 41 85 38",
+   "+212 6 49 86 60 50",
+   "+212 6 63 06 32 76"
+  ],
+  "email": "gysmaacademy@gmail.com",
+  "founderDeadline": "2027-01-31T23:59",
+  "founderSeats": 100,
+  "stagiaires": 1500,
+  "villes": [
+   "Casablanca",
+   "Rabat",
+   "Marrakech",
+   "Fès"
+  ],
+  "centre": {
+   "nom": "École Gysma Larmen Santé",
+   "maps": "https://share.google/cLFO1fifKYMoQ3b2J",
+   "embed": "https://www.google.com/maps?q=Ecole+Gysma+Larmen+Sante&output=embed"
+  },
+  "categories": [
+   {
+    "id": "esthetique",
+    "title": "Médico-esthétique",
+    "note": "Techniques esthétiques avancées"
+   },
+   {
+    "id": "medecin",
+    "title": "Pour médecins",
+    "note": "Actes et compétences cliniques"
+   },
+   {
+    "id": "tous",
+    "title": "Pour tous",
+    "note": "Ouvertes à tous les profils"
+   }
+  ]
+ },
+ "formations": [
+  {
+   "nom": "HIFU vaginal",
+   "cat": "esthetique",
+   "niveau": "avance",
+   "etab": "gysma"
+  },
+  {
+   "nom": "Full face filler",
+   "cat": "esthetique",
+   "niveau": "avance",
+   "etab": "gysma"
+  },
+  {
+   "nom": "Aculifting",
+   "cat": "esthetique",
+   "niveau": "debutant",
+   "etab": "gysma"
+  },
+  {
+   "nom": "Madérothérapie",
+   "cat": "esthetique",
+   "niveau": "debutant",
+   "etab": "gysma"
+  },
+  {
+   "nom": "Yesothérapia",
+   "cat": "esthetique",
+   "niveau": "debutant",
+   "etab": "gysma"
+  },
+  {
+   "nom": "Microneedling",
+   "cat": "esthetique",
+   "niveau": "debutant",
+   "etab": "gysma"
+  },
+  {
+   "nom": "PRP : plasma riche en plaquettes",
+   "cat": "esthetique",
+   "niveau": "avance",
+   "etab": "gysma",
+   "description": "Du prélèvement à l’injection : préparation du plasma riche en plaquettes, protocoles visage et cuir chevelu, hygiène et traçabilité.",
+   "duree": "1 jour",
+   "programme": [
+    "Principes biologiques du PRP",
+    "Prélèvement sanguin et centrifugation",
+    "Protocoles visage, cou, décolleté",
+    "Protocole cuir chevelu (chute de cheveux)",
+    "Pratique encadrée sur modèles",
+    "Hygiène, traçabilité et suivi"
+   ]
+  },
+  {
+   "nom": "PRF : plasma riche en fibrine",
+   "cat": "esthetique",
+   "niveau": "avance",
+   "etab": "gysma"
+  },
+  {
+   "nom": "Dermapen",
+   "cat": "esthetique",
+   "niveau": "debutant",
+   "etab": "gysma"
+  },
+  {
+   "nom": "Détatouage",
+   "cat": "esthetique",
+   "niveau": "avance",
+   "etab": "gysma"
+  },
+  {
+   "nom": "Mésothérapie",
+   "cat": "esthetique",
+   "niveau": "avance",
+   "etab": "gysma"
+  },
+  {
+   "nom": "Soin Hydrafacial",
+   "cat": "esthetique",
+   "niveau": "debutant",
+   "etab": "gysma"
+  },
+  {
+   "nom": "Botox et filler",
+   "cat": "esthetique",
+   "niveau": "avance",
+   "etab": "gysma",
+   "description": "Toxine botulique et acide hyaluronique : la formation couvre l’anatomie du visage, le choix des produits, les points d’injection et la prise en charge des complications, avec injections encadrées sur modèles.",
+   "duree": "2 jours",
+   "programme": [
+    "Anatomie faciale : muscles, vaisseaux, zones à risque",
+    "Toxine botulique : rides du front, glabelle, pattes d’oie",
+    "Acide hyaluronique : lèvres, sillons, pommettes",
+    "Choix des produits, dilutions et dosages",
+    "Injections encadrées sur modèles",
+    "Complications : prévention, reconnaissance, prise en charge",
+    "Photographies, consentement et suivi du patient"
+   ],
+   "prerequis": "Réservée aux médecins et aux professionnels de santé habilités à pratiquer des injections.",
+   "faq": [
+    [
+     "La pratique se fait-elle sur de vrais patients ?",
+     "La pratique se fait sur modèles, en petits groupes et sous la supervision du formateur. Un conseiller vous précise l’organisation de chaque session."
+    ]
+   ]
+  },
+  {
+   "nom": "Skin booster",
+   "cat": "esthetique",
+   "niveau": "avance",
+   "etab": "gysma"
+  },
+  {
+   "nom": "Cavitation, radiofréquence, cryolipolyse",
+   "cat": "esthetique",
+   "niveau": "debutant",
+   "etab": "gysma"
+  },
+  {
+   "nom": "Infiltration échoguidée articulaire",
+   "cat": "medecin",
+   "niveau": "avance",
+   "etab": "gysma"
+  },
+  {
+   "nom": "Phlébotomie",
+   "cat": "medecin",
+   "niveau": "debutant",
+   "etab": "gysma"
+  },
+  {
+   "nom": "Écho-Doppler",
+   "cat": "medecin",
+   "niveau": "avance",
+   "etab": "gysma"
+  },
+  {
+   "nom": "Soins infirmiers",
+   "cat": "medecin",
+   "niveau": "debutant",
+   "etab": "larmen",
+   "description": "Les soins techniques de base, réalisés dans les règles de l’art : injections, pansements, perfusions et surveillance.",
+   "programme": [
+    "Hygiène et asepsie",
+    "Injections et perfusions",
+    "Pansements simples et complexes",
+    "Surveillance des paramètres vitaux",
+    "Administration des médicaments",
+    "Pratique encadrée"
+   ]
+  },
+  {
+   "nom": "Injection et prélèvement",
+   "cat": "medecin",
+   "niveau": "debutant",
+   "etab": "gysma"
+  },
+  {
+   "nom": "Plâtre et bandage",
+   "cat": "medecin",
+   "niveau": "debutant",
+   "etab": "gysma"
+  },
+  {
+   "nom": "Suture",
+   "cat": "medecin",
+   "niveau": "debutant",
+   "etab": "gysma"
+  },
+  {
+   "nom": "Diabétologie",
+   "cat": "medecin",
+   "niveau": "debutant",
+   "etab": "gysma"
+  },
+  {
+   "nom": "Hormonologie gynécologique",
+   "cat": "medecin",
+   "niveau": "avance",
+   "etab": "gysma"
+  },
+  {
+   "nom": "Pose de stérilet",
+   "cat": "medecin",
+   "niveau": "avance",
+   "etab": "gysma"
+  },
+  {
+   "nom": "Interprétation ECG",
+   "cat": "medecin",
+   "niveau": "debutant",
+   "etab": "gysma"
+  },
+  {
+   "nom": "Soins d’urgence en cabinet",
+   "cat": "medecin",
+   "niveau": "debutant",
+   "etab": "gysma"
+  },
+  {
+   "nom": "QHSE",
+   "cat": "medecin",
+   "niveau": "debutant",
+   "etab": "gysma",
+   "description": "Qualité, hygiène, sécurité et environnement appliqués aux établissements de santé.",
+   "programme": [
+    "Normes et démarche qualité",
+    "Hygiène et prévention des infections",
+    "Santé et sécurité au travail",
+    "Gestion des déchets de soins",
+    "Audit interne et indicateurs",
+    "Plan d’action et amélioration continue"
+   ],
+   "prerequis": "Professionnels de santé, techniciens et cadres d’établissement."
+  },
+  {
+   "nom": "Technicien de laboratoire",
+   "cat": "medecin",
+   "niveau": "debutant",
+   "etab": "larmen",
+   "description": "Prélèvements, analyses courantes et règles de sécurité au laboratoire.",
+   "programme": [
+    "Organisation d’un laboratoire d’analyses",
+    "Prélèvements et pré-analytique",
+    "Hématologie et biochimie de base",
+    "Microbiologie : notions",
+    "Sécurité, qualité et traçabilité",
+    "Stage pratique"
+   ],
+   "prerequis": "Baccalauréat scientifique conseillé."
+  },
+  {
+   "nom": "Échographie thyroïdienne",
+   "cat": "medecin",
+   "niveau": "avance",
+   "etab": "gysma"
+  },
+  {
+   "nom": "Échographie générale",
+   "cat": "medecin",
+   "niveau": "debutant",
+   "etab": "gysma",
+   "description": "Une formation complète pour réaliser les examens échographiques courants au cabinet : réglages de l’appareil, coupes de référence, compte rendu.",
+   "duree": "5 jours",
+   "programme": [
+    "Physique des ultrasons et réglages de l’appareil",
+    "Échographie abdominale : foie, vésicule, reins, rate",
+    "Échographie pelvienne",
+    "Parties molles et thyroïde : notions",
+    "Pratique sur volontaires, en petits groupes",
+    "Rédaction du compte rendu"
+   ],
+   "prerequis": "Médecins et internes en médecine."
+  },
+  {
+   "nom": "Échographie pédiatrique",
+   "cat": "medecin",
+   "niveau": "avance",
+   "etab": "gysma"
+  },
+  {
+   "nom": "Échographie obstétricale",
+   "cat": "medecin",
+   "niveau": "avance",
+   "etab": "gysma"
+  },
+  {
+   "nom": "Circoncision",
+   "cat": "medecin",
+   "niveau": "avance",
+   "etab": "gysma"
+  },
+  {
+   "nom": "Secrétariat médical",
+   "cat": "medecin",
+   "niveau": "debutant",
+   "etab": "larmen",
+   "description": "Accueil des patients, gestion des rendez-vous, dossiers médicaux et facturation : tout pour tenir le secrétariat d’un cabinet ou d’une clinique.",
+   "programme": [
+    "Terminologie médicale",
+    "Accueil physique et téléphonique",
+    "Gestion des agendas et des rendez-vous",
+    "Dossier patient et confidentialité",
+    "Facturation, mutuelles et AMO",
+    "Outils bureautiques et logiciels de cabinet"
+   ],
+   "prerequis": "Ouverte à tous, niveau baccalauréat conseillé."
+  },
+  {
+   "nom": "Nutrition thérapeutique",
+   "cat": "tous",
+   "niveau": "debutant",
+   "etab": "gysma"
+  },
+  {
+   "nom": "Nutrition sportive",
+   "cat": "tous",
+   "niveau": "debutant",
+   "etab": "gysma"
+  },
+  {
+   "nom": "Drainage lymphatique et acupuncture",
+   "cat": "tous",
+   "niveau": "debutant",
+   "etab": "ibnsina"
+  },
+  {
+   "nom": "Apithérapie (venin d’abeille)",
+   "cat": "tous",
+   "niveau": "debutant",
+   "etab": "gysma"
+  },
+  {
+   "nom": "Parapharmacie",
+   "cat": "tous",
+   "niveau": "debutant",
+   "etab": "larmen"
+  },
+  {
+   "nom": "Iridologie",
+   "cat": "tous",
+   "niveau": "debutant",
+   "etab": "gysma"
+  },
+  {
+   "nom": "Reiki",
+   "cat": "tous",
+   "niveau": "debutant",
+   "etab": "gysma"
+  },
+  {
+   "nom": "Lithothérapie",
+   "cat": "tous",
+   "niveau": "debutant",
+   "etab": "gysma"
+  },
+  {
+   "nom": "EFT",
+   "cat": "tous",
+   "niveau": "debutant",
+   "etab": "gysma"
+  },
+  {
+   "nom": "Hypnothérapie",
+   "cat": "tous",
+   "niveau": "debutant",
+   "etab": "gysma"
+  },
+  {
+   "nom": "Psychologie",
+   "cat": "tous",
+   "niveau": "debutant",
+   "etab": "gysma"
+  },
+  {
+   "nom": "Ozonothérapie",
+   "cat": "tous",
+   "niveau": "debutant",
+   "etab": "gysma"
+  },
+  {
+   "nom": "Thérapie provocatrice",
+   "cat": "tous",
+   "niveau": "debutant",
+   "etab": "gysma"
+  },
+  {
+   "nom": "Chiropratique",
+   "cat": "tous",
+   "niveau": "avance",
+   "etab": "ibnsina"
+  },
+  {
+   "nom": "Phytothérapie",
+   "cat": "tous",
+   "niveau": "debutant",
+   "etab": "gysma"
+  },
+  {
+   "nom": "Cupping thérapie (hijama)",
+   "cat": "tous",
+   "niveau": "debutant",
+   "etab": "ibnsina",
+   "description": "Hijama sèche et humide : indications, protocoles et règles d’hygiène strictes, enseignés par l’Institut Ibn Sina.",
+   "duree": "2 jours",
+   "programme": [
+    "Histoire et principes de la hijama",
+    "Indications et contre-indications",
+    "Hygiène, matériel à usage unique et gestion des déchets",
+    "Hijama sèche et hijama humide : protocoles",
+    "Points principaux et zones de pose",
+    "Pratique encadrée",
+    "Accueil du patient et suivi"
+   ]
+  },
+  {
+   "nom": "Hijama sportive",
+   "cat": "tous",
+   "niveau": "debutant",
+   "etab": "ibnsina"
+  },
+  {
+   "nom": "Kinésithérapie (3 ans)",
+   "cat": "tous",
+   "niveau": "debutant",
+   "etab": "larmen",
+   "description": "Cursus long de trois ans pour devenir kinésithérapeute : sciences fondamentales, techniques de rééducation et stages cliniques, à l’École de Santé Larmen.",
+   "duree": "3 ans (6 semestres), stages compris",
+   "programme": [
+    "Anatomie, physiologie et biomécanique",
+    "Pathologies et sémiologie",
+    "Massothérapie et techniques manuelles",
+    "Rééducation orthopédique, neurologique et respiratoire",
+    "Électrothérapie et physiothérapie",
+    "Stages cliniques en centres partenaires",
+    "Projet de fin d’études"
+   ],
+   "prerequis": "Baccalauréat. Admission sur dossier et entretien.",
+   "certificat": "Diplôme de l’École de Santé Larmen. L’exercice de la profession reste soumis à la réglementation marocaine en vigueur : un conseiller vous explique les conditions.",
+   "faq": [
+    [
+     "Comment se règlent les frais du cursus ?",
+     "Les modalités de paiement du cursus (frais d’inscription, échéances) vous sont présentées par un conseiller à l’inscription."
+    ]
+   ]
+  },
+  {
+   "nom": "Aide kinésithérapeute",
+   "cat": "tous",
+   "niveau": "debutant",
+   "etab": "larmen"
+  },
+  {
+   "nom": "Cosmétologie",
+   "cat": "tous",
+   "niveau": "debutant",
+   "etab": "gysma"
+  },
+  {
+   "nom": "Aide sage-femme",
+   "cat": "tous",
+   "niveau": "debutant",
+   "etab": "larmen"
+  },
+  {
+   "nom": "Délégué médical",
+   "cat": "tous",
+   "niveau": "debutant",
+   "etab": "larmen"
+  },
+  {
+   "nom": "Délégué pharmaceutique",
+   "cat": "tous",
+   "niveau": "debutant",
+   "etab": "larmen"
+  },
+  {
+   "nom": "Aide-soignant",
+   "cat": "tous",
+   "niveau": "debutant",
+   "etab": "larmen",
+   "description": "Une formation qualifiante pour accompagner les patients au quotidien : hygiène, confort, mobilisation, surveillance et travail en équipe soignante.",
+   "duree": "10 mois, stage compris",
+   "programme": [
+    "Hygiène hospitalière",
+    "Soins d’hygiène et de confort",
+    "Mobilisation et prévention des escarres",
+    "Surveillance des paramètres vitaux",
+    "Gestes d’urgence",
+    "Communication avec le patient et la famille",
+    "Stage pratique en établissement de santé"
+   ]
+  },
+  {
+   "nom": "Vendeur en pharmacie",
+   "cat": "tous",
+   "niveau": "debutant",
+   "etab": "larmen"
+  },
+  {
+   "nom": "Aide opticien",
+   "cat": "tous",
+   "niveau": "debutant",
+   "etab": "larmen"
+  },
+  {
+   "nom": "Blanchiment dentaire",
+   "cat": "tous",
+   "niveau": "debutant",
+   "etab": "gysma"
+  },
+  {
+   "nom": "Hollywood smile",
+   "cat": "tous",
+   "niveau": "avance",
+   "etab": "gysma"
+  },
+  {
+   "nom": "Naturopathie",
+   "cat": "tous",
+   "niveau": "debutant",
+   "etab": "gysma"
+  },
+  {
+   "nom": "Sujok",
+   "cat": "tous",
+   "niveau": "debutant",
+   "etab": "ibnsina"
+  },
+  {
+   "nom": "Massage sportif",
+   "cat": "tous",
+   "niveau": "debutant",
+   "etab": "gysma"
+  },
+  {
+   "nom": "Strapping",
+   "cat": "tous",
+   "niveau": "debutant",
+   "etab": "gysma"
+  },
+  {
+   "nom": "Dry needling",
+   "cat": "tous",
+   "niveau": "avance",
+   "etab": "ibnsina"
+  },
+  {
+   "nom": "Chromothérapie",
+   "cat": "tous",
+   "niveau": "debutant",
+   "etab": "gysma"
+  },
+  {
+   "nom": "Ostéopathie",
+   "cat": "tous",
+   "niveau": "avance",
+   "etab": "gysma"
+  },
+  {
+   "nom": "Plantes médicinales",
+   "cat": "tous",
+   "niveau": "debutant",
+   "etab": "gysma"
+  },
+  {
+   "nom": "Aromathérapie",
+   "cat": "tous",
+   "niveau": "debutant",
+   "etab": "gysma"
+  },
+  {
+   "nom": "Aromachologie",
+   "cat": "tous",
+   "niveau": "debutant",
+   "etab": "gysma"
+  },
+  {
+   "nom": "Secourisme",
+   "cat": "tous",
+   "niveau": "debutant",
+   "etab": "larmen"
+  },
+  {
+   "nom": "Sophrologie",
+   "cat": "tous",
+   "niveau": "debutant",
+   "etab": "gysma"
+  }
+ ],
+ "sessions": [
+  {
+   "formation": "Botox et filler",
+   "date": "2026-12-12",
+   "fin": "2026-12-13",
+   "type": "atelier",
+   "ville": "Casablanca",
+   "etab": "gysma",
+   "prix": 5500,
+   "places": 3
+  },
+  {
+   "formation": "Cupping thérapie (hijama)",
+   "date": "2026-12-12",
+   "fin": "2026-12-13",
+   "type": "atelier",
+   "ville": "Fès",
+   "etab": "ibnsina",
+   "prix": 1500,
+   "places": 6
+  },
+  {
+   "formation": "PRP : plasma riche en plaquettes",
+   "date": "2026-12-14",
+   "type": "atelier",
+   "ville": "Rabat",
+   "etab": "gysma",
+   "prix": 2500,
+   "places": 5
+  },
+  {
+   "formation": "Échographie générale",
+   "date": "2026-12-14",
+   "fin": "2026-12-18",
+   "type": "certification",
+   "ville": "Casablanca",
+   "etab": "gysma",
+   "prix": 6000,
+   "places": 4
+  },
+  {
+   "formation": "Suture",
+   "date": "2026-12-16",
+   "type": "atelier",
+   "ville": "Casablanca",
+   "etab": "gysma",
+   "prix": 1500,
+   "places": 8
+  },
+  {
+   "formation": "Microneedling",
+   "date": "2026-12-17",
+   "type": "atelier",
+   "ville": "Marrakech",
+   "etab": "gysma",
+   "prix": 1800,
+   "places": 7
+  },
+  {
+   "formation": "Secourisme",
+   "date": "2026-12-19",
+   "type": "atelier",
+   "ville": "Rabat",
+   "etab": "larmen",
+   "prix": 800,
+   "places": 12
+  },
+  {
+   "formation": "Botox et filler",
+   "titre": "Masterclass : complications des injections",
+   "date": "2026-12-20",
+   "type": "masterclass",
+   "ville": "Casablanca",
+   "etab": "gysma",
+   "prix": 2000,
+   "places": 10
+  },
+  {
+   "formation": "Massage sportif",
+   "date": "2026-12-20",
+   "fin": "2026-12-21",
+   "type": "atelier",
+   "ville": "Marrakech",
+   "etab": "gysma",
+   "prix": 1500,
+   "places": 9
+  },
+  {
+   "formation": "Échographie générale",
+   "titre": "Stage individuel en cabinet d’échographie",
+   "date": "2026-12-21",
+   "fin": "2026-12-23",
+   "type": "stage",
+   "ville": "Casablanca",
+   "etab": "gysma",
+   "prix": 4500,
+   "places": 1
+  },
+  {
+   "formation": "Dry needling",
+   "date": "2026-12-26",
+   "fin": "2026-12-27",
+   "type": "atelier",
+   "ville": "Fès",
+   "etab": "ibnsina",
+   "prix": 2500,
+   "places": 2
+  },
+  {
+   "formation": "Interprétation ECG",
+   "date": "2026-12-27",
+   "type": "atelier",
+   "ville": "Rabat",
+   "etab": "gysma",
+   "prix": 1800,
+   "places": 10
+  },
+  {
+   "formation": "Full face filler",
+   "date": "2027-01-09",
+   "fin": "2027-01-10",
+   "type": "atelier",
+   "ville": "Marrakech",
+   "etab": "gysma",
+   "prix": 6500,
+   "places": 5
+  },
+  {
+   "formation": "Hijama sportive",
+   "date": "2027-01-09",
+   "type": "atelier",
+   "ville": "Casablanca",
+   "etab": "ibnsina",
+   "prix": 1800,
+   "places": 8
+  },
+  {
+   "formation": "Skin booster",
+   "date": "2027-01-11",
+   "type": "atelier",
+   "ville": "Casablanca",
+   "etab": "gysma",
+   "prix": 2500,
+   "places": 6
+  },
+  {
+   "formation": "Mésothérapie",
+   "date": "2027-01-14",
+   "type": "atelier",
+   "ville": "Rabat",
+   "etab": "gysma",
+   "prix": 2200,
+   "places": 8
+  },
+  {
+   "formation": "Nutrition thérapeutique",
+   "date": "2027-01-16",
+   "fin": "2027-01-17",
+   "type": "atelier",
+   "ville": "Fès",
+   "etab": "gysma",
+   "prix": 2500,
+   "places": 10
+  },
+  {
+   "formation": "Échographie obstétricale",
+   "date": "2027-01-18",
+   "fin": "2027-01-22",
+   "type": "certification",
+   "ville": "Rabat",
+   "etab": "gysma",
+   "prix": 5500,
+   "places": 6
+  },
+  {
+   "formation": "Aide-soignant",
+   "titre": "Rentrée de janvier : Aide-soignant",
+   "date": "2027-01-18",
+   "type": "certification",
+   "ville": "Casablanca",
+   "etab": "larmen",
+   "prix": 1200,
+   "prixNote": "/ mois",
+   "places": 15,
+   "limite": "2027-01-10"
+  },
+  {
+   "formation": "Chiropratique",
+   "date": "2027-01-23",
+   "fin": "2027-01-25",
+   "type": "atelier",
+   "ville": "Fès",
+   "etab": "ibnsina",
+   "prix": 3500,
+   "places": 7
+  },
+  {
+   "formation": "Infiltration échoguidée articulaire",
+   "titre": "Journée spéciale : échographie de l’épaule",
+   "date": "2027-01-24",
+   "type": "masterclass",
+   "ville": "Casablanca",
+   "etab": "gysma",
+   "prix": 2500,
+   "places": 12
+  },
+  {
+   "formation": "Soin Hydrafacial",
+   "date": "2027-01-25",
+   "type": "atelier",
+   "ville": "Rabat",
+   "etab": "gysma",
+   "prix": 1500,
+   "places": 6
+  },
+  {
+   "formation": "Délégué médical",
+   "titre": "Rentrée de janvier : Délégué médical",
+   "date": "2027-01-25",
+   "type": "certification",
+   "ville": "Rabat",
+   "etab": "larmen",
+   "prix": 3000,
+   "places": 14
+  },
+  {
+   "formation": "Botox et filler",
+   "titre": "Stage en cabinet de médecine esthétique",
+   "date": "2027-01-26",
+   "fin": "2027-01-28",
+   "type": "stage",
+   "ville": "Marrakech",
+   "etab": "gysma",
+   "prix": 5000,
+   "places": 1
+  },
+  {
+   "formation": "Pose de stérilet",
+   "date": "2027-01-30",
+   "type": "atelier",
+   "ville": "Casablanca",
+   "etab": "gysma",
+   "prix": 2500,
+   "places": 6
+  },
+  {
+   "formation": "Kinésithérapie (3 ans)",
+   "titre": "Rentrée de février : Kinésithérapie (3 ans)",
+   "date": "2027-02-01",
+   "type": "certification",
+   "ville": "Casablanca",
+   "etab": "larmen",
+   "prix": 2500,
+   "prixNote": "/ mois",
+   "places": 20,
+   "limite": "2027-01-20"
+  },
+  {
+   "formation": "Aide kinésithérapeute",
+   "titre": "Rentrée de février : Aide kinésithérapeute",
+   "date": "2027-02-01",
+   "type": "certification",
+   "ville": "Fès",
+   "etab": "larmen",
+   "prix": 1000,
+   "prixNote": "/ mois",
+   "places": 15,
+   "limite": "2027-01-25"
+  },
+  {
+   "formation": "PRF : plasma riche en fibrine",
+   "date": "2027-02-06",
+   "type": "atelier",
+   "ville": "Casablanca",
+   "etab": "gysma",
+   "prix": 2800,
+   "places": 6
+  },
+  {
+   "formation": "Drainage lymphatique et acupuncture",
+   "date": "2027-02-06",
+   "fin": "2027-02-07",
+   "type": "atelier",
+   "ville": "Marrakech",
+   "etab": "ibnsina",
+   "prix": 2500,
+   "places": 8
+  },
+  {
+   "formation": "Écho-Doppler",
+   "date": "2027-02-08",
+   "fin": "2027-02-12",
+   "type": "certification",
+   "ville": "Casablanca",
+   "etab": "gysma",
+   "prix": 6500,
+   "places": 5
+  },
+  {
+   "formation": "Hypnothérapie",
+   "date": "2027-02-13",
+   "fin": "2027-02-14",
+   "type": "atelier",
+   "ville": "Rabat",
+   "etab": "gysma",
+   "prix": 3500,
+   "places": 10
+  },
+  {
+   "formation": "Botox et filler",
+   "date": "2027-02-13",
+   "fin": "2027-02-14",
+   "type": "atelier",
+   "ville": "Fès",
+   "etab": "gysma",
+   "prix": 5500,
+   "places": 8
+  },
+  {
+   "formation": "Cosmétologie",
+   "date": "2027-02-15",
+   "fin": "2027-02-19",
+   "type": "certification",
+   "ville": "Marrakech",
+   "etab": "gysma",
+   "prix": 3000,
+   "places": 12
+  },
+  {
+   "formation": "Skin booster",
+   "titre": "Masterclass : protocoles combinés anti-âge",
+   "date": "2027-02-20",
+   "type": "masterclass",
+   "ville": "Marrakech",
+   "etab": "gysma",
+   "prix": 2200,
+   "places": 15
+  },
+  {
+   "formation": "Strapping",
+   "date": "2027-02-21",
+   "type": "atelier",
+   "ville": "Casablanca",
+   "etab": "gysma",
+   "prix": 1200,
+   "places": 10
+  },
+  {
+   "formation": "Cupping thérapie (hijama)",
+   "titre": "Stage individuel : hijama en cabinet",
+   "date": "2027-02-22",
+   "fin": "2027-02-24",
+   "type": "stage",
+   "ville": "Fès",
+   "etab": "ibnsina",
+   "prix": 3000,
+   "places": 1
+  },
+  {
+   "formation": "Échographie thyroïdienne",
+   "date": "2027-02-27",
+   "type": "atelier",
+   "ville": "Rabat",
+   "etab": "gysma",
+   "prix": 3500,
+   "places": 6
+  },
+  {
+   "formation": "Cavitation, radiofréquence, cryolipolyse",
+   "date": "2027-03-06",
+   "fin": "2027-03-07",
+   "type": "atelier",
+   "ville": "Casablanca",
+   "etab": "gysma",
+   "prix": 2800,
+   "places": 8
+  },
+  {
+   "formation": "Ostéopathie",
+   "titre": "Masterclass : ostéopathie viscérale",
+   "date": "2027-03-13",
+   "type": "masterclass",
+   "ville": "Rabat",
+   "etab": "gysma",
+   "prix": 4000,
+   "places": 12
+  },
+  {
+   "formation": "Secourisme",
+   "date": "2027-03-13",
+   "type": "atelier",
+   "ville": "Marrakech",
+   "etab": "larmen",
+   "prix": 800,
+   "places": 14
+  },
+  {
+   "formation": "Échographie générale",
+   "date": "2027-03-15",
+   "fin": "2027-03-19",
+   "type": "certification",
+   "ville": "Marrakech",
+   "etab": "gysma",
+   "prix": 6000,
+   "places": 8
+  },
+  {
+   "formation": "Cupping thérapie (hijama)",
+   "date": "2027-03-20",
+   "fin": "2027-03-21",
+   "type": "atelier",
+   "ville": "Casablanca",
+   "etab": "ibnsina",
+   "prix": 1500,
+   "places": 10
+  },
+  {
+   "formation": "Détatouage",
+   "date": "2027-03-22",
+   "type": "atelier",
+   "ville": "Rabat",
+   "etab": "gysma",
+   "prix": 3000,
+   "places": 6
+  },
+  {
+   "formation": "Naturopathie",
+   "date": "2027-03-27",
+   "fin": "2027-03-28",
+   "type": "atelier",
+   "ville": "Fès",
+   "etab": "gysma",
+   "prix": 3000,
+   "places": 10
+  },
+  {
+   "formation": "Blanchiment dentaire",
+   "date": "2027-03-27",
+   "type": "atelier",
+   "ville": "Casablanca",
+   "etab": "gysma",
+   "prix": 1800,
+   "places": 8
+  },
+  {
+   "formation": "Diabétologie",
+   "titre": "Journée spéciale : le diabète en médecine générale",
+   "date": "2027-03-27",
+   "type": "masterclass",
+   "ville": "Fès",
+   "etab": "gysma",
+   "prix": 1500,
+   "places": 20
+  },
+  {
+   "formation": "Infiltration échoguidée articulaire",
+   "date": "2027-03-29",
+   "fin": "2027-03-30",
+   "type": "atelier",
+   "ville": "Casablanca",
+   "etab": "gysma",
+   "prix": 4500,
+   "places": 5
+  }
+ ],
+ "videos": [
+  {
+   "titre": "Le marché du travail veut de la vraie pratique",
+   "etab": "larmen",
+   "src": "assets/media/videos/video-1.mp4",
+   "poster": "assets/media/videos/video-1.jpg",
+   "duree": "1:14"
+  },
+  {
+   "titre": "La pratique encadrée, geste par geste",
+   "etab": "larmen",
+   "src": "assets/media/videos/video-4.mp4",
+   "poster": "assets/media/videos/video-4.jpg",
+   "duree": "0:52"
+  },
+  {
+   "titre": "Témoignage d’une stagiaire",
+   "etab": "larmen",
+   "src": "assets/media/videos/video-5.mp4",
+   "poster": "assets/media/videos/video-5.jpg",
+   "duree": "0:54"
+  },
+  {
+   "titre": "Découvrez l’École de Santé Larmen",
+   "etab": "larmen",
+   "src": "assets/media/videos/video-3.mp4",
+   "poster": "assets/media/videos/video-3.jpg",
+   "duree": "1:07"
+  },
+  {
+   "titre": "Une question ? On vous répond",
+   "etab": "larmen",
+   "src": "assets/media/videos/video-2.mp4",
+   "poster": "assets/media/videos/video-2.jpg",
+   "duree": "0:29"
+  },
+  {
+   "titre": "Une ambiance de promo qu’on n’oublie pas",
+   "etab": "larmen",
+   "url": "https://www.facebook.com/share/r/1JYw24iPFY/"
+  },
+  {
+   "titre": "La vie à l’École de Santé Larmen",
+   "etab": "larmen",
+   "url": "https://www.facebook.com/share/r/1P4dcY7ok7/"
+  }
+ ],
+ "avis": [
+  {
+   "src": "assets/media/avis/avis-01.m4a",
+   "duree": "0:43"
+  },
+  {
+   "src": "assets/media/avis/avis-02.m4a",
+   "duree": "3:45"
+  },
+  {
+   "src": "assets/media/avis/avis-03.m4a",
+   "duree": "1:23"
+  },
+  {
+   "src": "assets/media/avis/avis-04.m4a",
+   "duree": "0:47"
+  },
+  {
+   "src": "assets/media/avis/avis-05.m4a",
+   "duree": "1:10"
+  },
+  {
+   "src": "assets/media/avis/avis-06.m4a",
+   "duree": "0:38"
+  },
+  {
+   "src": "assets/media/avis/avis-07.m4a",
+   "duree": "0:25"
+  },
+  {
+   "src": "assets/media/avis/avis-08.m4a",
+   "duree": "1:04"
+  },
+  {
+   "src": "assets/media/avis/avis-09.m4a",
+   "duree": "0:55"
+  },
+  {
+   "src": "assets/media/avis/avis-10.m4a",
+   "duree": "1:31"
+  },
+  {
+   "src": "assets/media/avis/avis-11.m4a",
+   "duree": "0:21"
+  },
+  {
+   "src": "assets/media/avis/avis-12.m4a",
+   "duree": "1:00"
+  },
+  {
+   "src": "assets/media/avis/avis-13.m4a",
+   "duree": "1:51"
+  },
+  {
+   "src": "assets/media/avis/avis-14.m4a",
+   "duree": "0:59"
+  }
+ ],
+ "articles": [
+  {
+   "id": "skin-boosters",
+   "tag": "techniques",
+   "date": "2026-12-02",
+   "titre": "Skin boosters : l’hydratation en profondeur s’impose en cabinet",
+   "chapo": "Moins de volume, plus de qualité de peau : les skin boosters séduisent une patientèle qui veut un résultat naturel.",
+   "corps": "Les skin boosters sont des injections d’acide hyaluronique peu réticulé, souvent associé à des acides aminés ou à des antioxydants. Leur objectif n’est pas de combler une ride, mais d’améliorer l’hydratation, l’éclat et l’élasticité de la peau.\n\nLa technique se fait en micro-injections réparties sur le visage, le cou ou le décolleté, en général en deux à trois séances espacées de quelques semaines. Elle se combine bien avec le microneedling ou le PRP dans des protocoles anti-âge globaux.\n\nPour le praticien, la clé est l’évaluation de la peau, le choix du produit et la maîtrise de la profondeur d’injection. C’est précisément ce que travaillent nos ateliers « Skin booster » et notre masterclass sur les protocoles combinés.",
+   "note": "",
+   "lien": "formation.html?f=skin-booster",
+   "lienTexte": "Voir la formation Skin booster"
+  },
+  {
+   "id": "echographie-cabinet",
+   "tag": "techniques",
+   "date": "2026-11-25",
+   "titre": "L’échographie au cabinet, un atout pour le médecin généraliste",
+   "chapo": "Plus d’autonomie diagnostique, moins d’allers-retours pour le patient : l’échographie de première intention gagne les cabinets.",
+   "corps": "Les appareils d’échographie sont devenus plus compacts et plus abordables. Pour le généraliste, savoir réaliser une échographie abdominale ou pelvienne simple permet d’orienter plus vite le diagnostic et de mieux suivre ses patients.\n\nLa compétence ne s’improvise pas : il faut comprendre les réglages de l’appareil, connaître les coupes de référence et savoir reconnaître ses limites pour adresser au spécialiste quand c’est nécessaire.\n\nNos formations en échographie (générale, obstétricale, thyroïdienne, pédiatrique, Doppler) alternent théorie et pratique sur volontaires en petits groupes, et un stage individuel en cabinet est possible pour consolider.",
+   "note": "",
+   "lien": "formation.html?f=echographie-generale",
+   "lienTexte": "Voir la formation Échographie générale"
+  },
+  {
+   "id": "kinesitherapie-loi",
+   "tag": "reglementation",
+   "date": "2026-11-18",
+   "titre": "Kinésithérapie au Maroc : un métier encadré par la loi",
+   "chapo": "Avant de vous lancer dans un cursus, sachez ce qu’impose le cadre légal pour exercer.",
+   "corps": "Au Maroc, la kinésithérapie fait partie des professions de rééducation, de réadaptation et de réhabilitation fonctionnelle encadrées par la loi n° 45-13. Ce texte fixe notamment les conditions de diplôme, d’autorisation d’exercice et les règles de déontologie.\n\nConcrètement, exercer comme kinésithérapeute suppose un diplôme reconnu et le respect des démarches d’autorisation prévues par la loi. Les métiers d’assistance, comme aide kinésithérapeute, s’exercent sous la responsabilité d’un professionnel.\n\nAvant de choisir un cursus, demandez toujours quel diplôme vous sera délivré et ce qu’il vous permettra d’exercer. Nos conseillers prennent le temps de vous l’expliquer.",
+   "note": "Article informatif : il ne remplace pas les textes officiels. Renseignez-vous auprès du ministère de la Santé et de la Protection sociale.",
+   "lien": "formation.html?f=kinesitherapie-3-ans",
+   "lienTexte": "Voir la formation Kinésithérapie (3 ans)"
+  },
+  {
+   "id": "injections-qui-peut",
+   "tag": "reglementation",
+   "date": "2026-11-10",
+   "titre": "Injections esthétiques : qui a le droit de les pratiquer ?",
+   "chapo": "Toxine botulique, acide hyaluronique, PRP : des actes à fort enjeu de sécurité.",
+   "corps": "Les injections de toxine botulique ou d’acide hyaluronique sont des actes médicaux. Au Maroc, l’exercice de la médecine est encadré par la loi n° 131-13 : ces actes relèvent donc des médecins et des professionnels habilités.\n\nLes esthéticiennes et esthéticiens disposent d’un large champ de techniques non invasives : soins Hydrafacial, madérothérapie, cavitation, radiofréquence… Ce sont des compétences très demandées, sans franchir la frontière de l’acte médical.\n\nC’est pourquoi nos formations précisent toujours les prérequis : chaque profil trouve sa formation, dans le respect de la réglementation et de la sécurité des patients.",
+   "note": "Article informatif : il ne remplace pas les textes officiels. Renseignez-vous auprès du ministère de la Santé et de la Protection sociale.",
+   "lien": "formation.html?f=botox-et-filler",
+   "lienTexte": "Voir la formation Botox et filler"
+  },
+  {
+   "id": "hijama-hygiene",
+   "tag": "conseils",
+   "date": "2026-11-04",
+   "titre": "Hijama : 6 règles d’hygiène à ne jamais négliger",
+   "chapo": "La sécurité du patient passe d’abord par des gestes simples, répétés à chaque séance.",
+   "corps": "1. Du matériel à usage unique : ventouses, lames et compresses ne se réutilisent jamais d’un patient à l’autre.\n\n2. Une désinfection rigoureuse de la peau avant et après la séance. 3. Des gants changés entre chaque patient et un lavage des mains systématique.\n\n4. Une gestion correcte des déchets de soins (collecteurs adaptés). 5. Un interrogatoire du patient pour repérer les contre-indications. 6. Des consignes claires après la séance. Ces règles sont au cœur de la formation Cupping thérapie de l’Institut Ibn Sina.",
+   "note": "",
+   "lien": "formation.html?f=cupping-therapie-hijama",
+   "lienTexte": "Voir la formation Cupping thérapie (hijama)"
+  },
+  {
+   "id": "choisir-formation",
+   "tag": "conseils",
+   "date": "2026-10-28",
+   "titre": "Choisir sa formation santé : 5 questions à se poser",
+   "chapo": "Ateliers d’un jour, masterclass ou cursus long : comment s’y retrouver ?",
+   "corps": "Quel est mon objectif ? Apprendre un métier (cursus long), ajouter une technique à mon activité (atelier) ou approfondir une compétence (masterclass) ?\n\nAi-je les prérequis ? Certaines formations sont réservées aux médecins ou aux professionnels de santé. Quelle part de pratique ? Demandez le nombre de participants et le temps de pratique encadrée.\n\nQuel certificat sera délivré et que me permettra-t-il ? Et enfin : quand et où ? Notre calendrier réunit toutes les dates pour vous aider à planifier.",
+   "note": "",
+   "lien": "calendrier.html",
+   "lienTexte": "Ouvrir le calendrier"
+  }
+ ]
+}

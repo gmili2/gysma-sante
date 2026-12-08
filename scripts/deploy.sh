@@ -8,6 +8,13 @@ SSH_TARGET=gmbimeor@server71-1.web-hosting.com
 SSH="ssh -i $HOME/.ssh/gmbijoux_deploy -p 21098 -o LogLevel=ERROR"
 cd "$(dirname "$0")/.."
 rsync -az --delete --exclude "img/video/" -e "$SSH" assets/ "$SSH_TARGET:$SITE_DIR/assets/"
+# Espace admin et API (les données vivent hors du site : ~/gysma-data)
+rsync -az --delete -e "$SSH" api/ "$SSH_TARGET:$SITE_DIR/api/"
+rsync -az --delete -e "$SSH" admin/ "$SSH_TARGET:$SITE_DIR/admin/"
+# Dossiers écrits par l'admin : jamais écrasés par le déploiement, seulement protégés
+$SSH "$SSH_TARGET" "mkdir -p ~/gysma-data $SITE_DIR/uploads $SITE_DIR/contenu && chmod 700 ~/gysma-data"
+rsync -az -e "$SSH" scripts/htaccess-uploads "$SSH_TARGET:$SITE_DIR/uploads/.htaccess"
+rsync -az -e "$SSH" scripts/htaccess-contenu "$SSH_TARGET:$SITE_DIR/contenu/.htaccess"
 # Version des CSS/JS = date du déploiement : Cloudflare et les navigateurs reprennent la nouvelle version.
 V=$(date +%Y%m%d%H%M%S)
 TMP=$(mktemp -d); trap 'rm -rf "$TMP"' EXIT
@@ -18,4 +25,6 @@ cp sitemap.xml robots.txt "$TMP/"
 chmod 644 "$TMP"/*
 chmod 755 "$TMP"   # mktemp crée le dossier en 700 : rsync recopierait ces droits sur la racine du site
 rsync -az -e "$SSH" "$TMP"/ "$SSH_TARGET:$SITE_DIR/"
+# Crée la base au premier déploiement et régénère le contenu public depuis l'admin
+$SSH "$SSH_TARGET" "cd $SITE_DIR && php api/setup.php"
 echo "✓ https://gysma-sante.mygympro.club"

@@ -1,0 +1,4 @@
+Options -Indexes
+<Files "seed.json">
+  Require all denied
+</Files>

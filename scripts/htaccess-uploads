@@ -1,0 +1,5 @@
+# Fichiers envoyés depuis l'admin : jamais exécutés
+Options -Indexes
+<FilesMatch "\.(php\d?|phtml|phar|pl|py|cgi|sh|html?|js|svg)$">
+  Require all denied
+</FilesMatch>

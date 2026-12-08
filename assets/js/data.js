@@ -1,20 +1,24 @@
 /* =====================================================================
    Gysma Santé : configuration et catalogue.  MODIFIER ICI.
    Les dates des sessions sont dans assets/js/sessions.js.
+   Sur le site en ligne, le contenu vient de l'espace admin (contenu/site.js → window.SITE) :
+   les valeurs ci-dessous ne servent que si ce fichier est absent.
    ===================================================================== */
+const _SITE = window.SITE || {};
+const _SET = _SITE.settings || {};
 
 // Numéro qui reçoit toutes les demandes WhatsApp (format international, sans + ni espaces)
-const WHATSAPP = "212635418538";
-const PHONES = ["+212 6 35 41 85 38", "+212 6 49 86 60 50", "+212 6 63 06 32 76"];
-const EMAIL = "gysmaacademy@gmail.com";
+const WHATSAPP = _SET.whatsapp || "212635418538";
+const PHONES = _SET.phones || ["+212 6 35 41 85 38", "+212 6 49 86 60 50", "+212 6 63 06 32 76"];
+const EMAIL = _SET.email || "gysmaacademy@gmail.com";
 const SITE_URL = "https://gysma-sante.mygympro.club";   // adresse du site (SEO)
 
 // Offre « Membre fondateur » : fin du compte à rebours (AAAA-MM-JJTHH:MM, heure du Maroc)
-const FOUNDER_DEADLINE = "2027-01-31T23:59";
-const FOUNDER_SEATS = 100;
+const FOUNDER_DEADLINE = _SET.founderDeadline || "2027-01-31T23:59";
+const FOUNDER_SEATS = _SET.founderSeats || 100;
 
 // Chiffre clé « stagiaires formés » : À REMPLACER par votre chiffre réel avant la mise en ligne
-const STAGIAIRES_FORMES = 1500;
+const STAGIAIRES_FORMES = _SET.stagiaires || 1500;
 
 const ETABLISSEMENTS = {
   ibnsina: { nom:"Institut Ibn Sina",      logo:"assets/img/logo-ibn-sina.jpg", dark:false, desc:"Hijama, chiropraxie et acupuncture" },
@@ -22,7 +26,7 @@ const ETABLISSEMENTS = {
   larmen:  { nom:"École de Santé Larmen",  logo:"assets/img/logo-larmen.jpg",   dark:false, desc:"Métiers paramédicaux, depuis 2022" }
 };
 
-const VILLES = ["Casablanca", "Rabat", "Marrakech", "Fès"];
+const VILLES = _SET.villes || ["Casablanca", "Rabat", "Marrakech", "Fès"];
 
 /* Vidéos Facebook affichées sur l'accueil et la page Ressources.
    url : lien de la vidéo. Avec un lien complet (https://www.facebook.com/reel/123… ou …/videos/123…),
@@ -30,7 +34,7 @@ const VILLES = ["Casablanca", "Rabat", "Marrakech", "Fès"];
    la carte ouvre la vidéo sur Facebook. */
 // Vidéos : "src" = fichier hébergé sur le site (assets/media/videos), "url" = lien Facebook.
 // Pour en ajouter une : copier une ligne, changer le titre et le fichier.
-const VIDEOS = [
+const VIDEOS = _SITE.videos || [
   { titre:"Le marché du travail veut de la vraie pratique", etab:"larmen", src:"assets/media/videos/video-1.mp4", poster:"assets/media/videos/video-1.jpg", duree:"1:14" },
   { titre:"La pratique encadrée, geste par geste", etab:"larmen", src:"assets/media/videos/video-4.mp4", poster:"assets/media/videos/video-4.jpg", duree:"0:52" },
   { titre:"Témoignage d’une stagiaire", etab:"larmen", src:"assets/media/videos/video-5.mp4", poster:"assets/media/videos/video-5.jpg", duree:"0:54" },
@@ -41,7 +45,7 @@ const VIDEOS = [
 ];
 
 // Avis de stagiaires : messages vocaux (assets/media/avis). "nom" et "formation" sont facultatifs.
-const AVIS_AUDIO = [
+const AVIS_AUDIO = _SITE.avis || [
   { src:"assets/media/avis/avis-01.m4a", duree:"0:43" },
   { src:"assets/media/avis/avis-02.m4a", duree:"3:45" },
   { src:"assets/media/avis/avis-03.m4a", duree:"1:23" },
@@ -59,7 +63,7 @@ const AVIS_AUDIO = [
 ];
 
 // Localisation du centre (Google Maps)
-const CENTRE = {
+const CENTRE = _SET.centre || {
   nom: "École Gysma Larmen Santé",
   maps: "https://share.google/cLFO1fifKYMoQ3b2J",
   embed: "https://www.google.com/maps?q=Ecole+Gysma+Larmen+Sante&output=embed"
@@ -74,7 +78,7 @@ const TYPES = {
 };
 
 // Catalogue : 3 catégories, 75 formations (les compteurs se mettent à jour seuls)
-const CATALOGUE = [
+const CATALOGUE = _SITE.catalogue || [
   { id:"esthetique", title:"Médico-esthétique", note:"Techniques esthétiques avancées", items:[
     "HIFU vaginal","Full face filler","Aculifting","Madérothérapie","Yesothérapia","Microneedling",
     "PRP : plasma riche en plaquettes","PRF : plasma riche en fibrine","Dermapen","Détatouage","Mésothérapie",
@@ -95,7 +99,7 @@ const CATALOGUE = [
 ];
 
 // Formations de niveau « avancé » (toutes les autres sont « débutant »)
-const AVANCE = [
+const AVANCE = _SITE.avance || [
   "HIFU vaginal","Full face filler","Botox et filler","Skin booster","PRP : plasma riche en plaquettes",
   "PRF : plasma riche en fibrine","Détatouage","Mésothérapie","Infiltration échoguidée articulaire","Écho-Doppler",
   "Échographie thyroïdienne","Échographie pédiatrique","Échographie obstétricale","Circoncision","Pose de stérilet",
@@ -103,7 +107,7 @@ const AVANCE = [
 ];
 
 // Établissement qui porte la formation (par défaut : Gysma Santé)
-const ETAB_PAR_FORMATION = {
+const ETAB_PAR_FORMATION = _SITE.etabPar || {
   "Cupping thérapie (hijama)":"ibnsina", "Hijama sportive":"ibnsina", "Chiropratique":"ibnsina",
   "Drainage lymphatique et acupuncture":"ibnsina", "Dry needling":"ibnsina", "Sujok":"ibnsina",
   "Kinésithérapie (3 ans)":"larmen", "Aide kinésithérapeute":"larmen", "Aide-soignant":"larmen",
@@ -136,7 +140,7 @@ const MODELES = {
 };
 
 // Fiches personnalisées (facultatif). Champs possibles : description, duree, programme, prerequis, certificat, faq
-const FICHES = {
+const FICHES = _SITE.fiches || {
   "Botox et filler": {
     description:"Toxine botulique et acide hyaluronique : la formation couvre l’anatomie du visage, le choix des produits, les points d’injection et la prise en charge des complications, avec injections encadrées sur modèles.",
     duree:"2 jours",
@@ -200,3 +204,6 @@ const FAQ_FORMATION = [
   ["Comment réserver ma place ?","Touchez « Réserver ma place » sur la session de votre choix : un message déjà rédigé part sur notre WhatsApp, et un conseiller vous confirme la place et les modalités."],
   ["Puis-je payer en plusieurs fois ?","Des facilités de paiement sont possibles selon la formation, notamment pour les cursus longs. Demandez-les à votre conseiller."]
 ];
+
+// Articles de la page Actualités (gérés dans l'admin ; sinon, ceux écrits dans actualites.html)
+const ARTICLES = _SITE.articles || null;

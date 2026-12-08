@@ -1,0 +1,4 @@
+# Contenu généré par l'admin : le navigateur revérifie à chaque visite
+<IfModule mod_headers.c>
+  Header set Cache-Control "no-cache"
+</IfModule>

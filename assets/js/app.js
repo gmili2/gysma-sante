@@ -108,13 +108,28 @@ function logRequest(label, msg) {
   h.unshift({ t: Date.now(), label, msg });
   store.set("hist", h.slice(0, 60));
 }
-// Toute ouverture de WhatsApp est enregistrée dans l'historique de l'espace membre
+// Envoie une demande à l'espace admin (en plus de WhatsApp). Sans effet hors ligne.
+function sendDemande(d) {
+  if (location.protocol === "file:") return;
+  const m = getMember() || {};
+  const data = JSON.stringify(Object.assign({ nom: m.nom || "", tel: m.tel || "", ville: m.ville || "",
+    profil: m.profil ? m.profil + (m.specialite ? " – " + m.specialite : "") : "",
+    page: location.pathname.split("/").pop() || "index.html" }, d));
+  try { if (navigator.sendBeacon && navigator.sendBeacon("api/demande.php", new Blob([data], { type: "application/json" }))) return; } catch { /* */ }
+  fetch("api/demande.php", { method: "POST", headers: { "Content-Type": "application/json" }, body: data, keepalive: true }).catch(() => {});
+}
+// Toute ouverture de WhatsApp est enregistrée dans l'historique de l'espace membre (et comptée dans l'admin)
 document.addEventListener("click", e => {
   const a = e.target.closest('a[href^="https://wa.me/"]');
   if (!a) return;
   let msg = "";
   try { msg = new URL(a.href).searchParams.get("text") || ""; } catch { /* */ }
-  logRequest(a.dataset.label || "Demande d’information", msg);
+  const label = a.dataset.label || "Demande d’information";
+  logRequest(label, msg);
+  let formation = a.dataset.formation || "";
+  const fm = !formation && label.match(/^(?:Formation|Alerte prochaine date) : (.+)$/);
+  if (fm) formation = fm[1];
+  sendDemande({ type: "clic", label: label.slice(0, 120), formation, session: a.dataset.session || "", message: msg });
 });
 function openWA(msg, label) { logRequest(label, msg); window.open(waLink(msg), "_blank", "noopener"); }
 
@@ -160,7 +175,8 @@ function seatsHTML(s) {
 }
 function reserveBtn(s, cls) {
   const wait = s.places <= 0;
-  return '<a class="btn btn-wa ' + (cls || "") + '" href="' + esc(waLink(sessionMsg(s, wait))) + '" target="_blank" rel="noopener" data-label="' +
+  return '<a class="btn btn-wa ' + (cls || "") + '" href="' + esc(waLink(sessionMsg(s, wait))) + '" target="_blank" rel="noopener" data-formation="' + esc(s.formation) +
+    '" data-session="' + esc(fmtRange(s) + " · " + s.ville + (s.titre !== s.formation ? " · " + s.titre : "")) + '" data-label="' +
     esc((wait ? "Liste d’attente : " : "Réservation : ") + s.titre + " · " + fmtShort(s.d) + " · " + s.ville) + '">' +
     ICON.wa + "<span>" + (wait ? "Liste d’attente" : "Réserver ma place") + "</span></a>";
 }
@@ -335,13 +351,15 @@ if (enrol) {
     sel.appendChild(og);
   });
   const m = getMember();
-  if (m) { $("#f-name").value = m.nom || ""; $("#f-city").value = m.ville || ""; }
+  if (m) { $("#f-name").value = m.nom || ""; $("#f-city").value = m.ville || ""; if ($("#f-tel")) $("#f-tel").value = m.tel || ""; }
   enrol.addEventListener("submit", e => {
     e.preventDefault();
     const name = $("#f-name").value.trim(), city = $("#f-city").value.trim(), course = sel.value, msg = $("#f-msg").value.trim();
+    const tel = $("#f-tel") ? $("#f-tel").value.trim() : "";
     const err = $("#f-err");
-    if (!name || !course) { err.hidden = false; return; }
+    if (!name || !course || tel.replace(/\D/g, "").length < 9) { err.hidden = false; return; }
     err.hidden = true;
+    sendDemande({ type: "formulaire", nom: name, tel, ville: city, formation: course, message: msg });
     const text = "Bonjour Gysma Santé,\nJe m’appelle " + name + (city ? " (" + city + ")" : "") +
       ".\nJe souhaite m’inscrire à la formation : " + course + "." + (msg ? "\n\n" + msg : "");
     openWA(text, "Demande d’inscription : " + course);
@@ -758,6 +776,7 @@ function initMember() {
     const m = { nom: v("nom"), profil: v("profil"), specialite: v("specialite"), ville: v("ville"), tel: v("tel"),
       since: old ? old.since : Date.now(), fondateur: old ? old.fondateur : founderOpen };
     store.set("member", m);
+    if (!old) sendDemande({ type: "membre", message: m.fondateur ? "Inscription espace membre (offre membre fondateur)" : "Inscription espace membre" });
     $$(".nav-member").forEach(a => a.textContent = "Mon espace");
     if (!old && form.elements.notify.checked) {
       openWA("Bonjour Gysma Santé,\nJe viens de créer mon espace membre" + (m.fondateur ? " (offre membre fondateur)" : "") + ".\n" +
@@ -819,7 +838,28 @@ function initMember() {
 }
 
 /* ================= ACTUALITÉS ================= */
+const TAGS = { techniques: "Techniques", reglementation: "Réglementation", conseils: "Conseils" };
+function renderArticles() {
+  const grid = $(".news-grid");
+  if (!grid || !Array.isArray(ARTICLES)) return;
+  const arrow = '<svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg>';
+  const safeHref = h => /^(https?:|mailto:|tel:|[a-z0-9-]+\.html|#)/i.test(h) ? h : "#";
+  grid.innerHTML = ARTICLES.slice().sort((a, b) => String(b.date).localeCompare(String(a.date))).map(a => {
+    const d = a.date ? parseD(a.date) : null;
+    const paras = String(a.corps || "").split(/\n\s*\n/).map(p => p.trim()).filter(Boolean)
+      .map(p => "<p>" + esc(p).replace(/\n/g, "<br>") + "</p>").join("");
+    return '<article class="news-card" id="' + esc(a.id || slugify(a.titre || "")) + '" data-tag="' + esc(a.tag || "") + '">' +
+      '<p class="news-meta"><span class="tag n-' + esc(a.tag || "") + '">' + esc(TAGS[a.tag] || a.tag || "") + "</span>" +
+      (d ? '<time datetime="' + esc(a.date) + '">' + d.getDate() + " " + MOIS[d.getMonth()] + " " + d.getFullYear() + "</time>" : "") + "</p>" +
+      "<h2>" + esc(a.titre || "") + "</h2>" + (a.chapo ? '<p class="chapo">' + esc(a.chapo) + "</p>" : "") +
+      '<details><summary>Lire l’article</summary><div class="news-body">' + paras +
+      (a.note ? '<p class="note">' + esc(a.note) + "</p>" : "") +
+      (a.lien ? '<p><a class="link-arrow" href="' + esc(safeHref(a.lien)) + '">' + esc(a.lienTexte || "En savoir plus") + " " + arrow + "</a></p>" : "") +
+      "</div></details></article>";
+  }).join("");
+}
 function initNews() {
+  renderArticles();
   const btns = $$(".ntag"), arts = $$(".news-card");
   btns.forEach(b => b.onclick = () => {
     btns.forEach(x => x.setAttribute("aria-pressed", x === b));

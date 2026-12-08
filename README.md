@@ -42,3 +42,13 @@ python3 -m http.server 8080   # puis http://localhost:8080
 
 https://gysma-sante.mygympro.club (cPanel Namecheap, derrière Cloudflare). Déployer : `./scripts/deploy.sh`
 (versionne automatiquement les CSS/JS de toutes les pages pour vider le cache Cloudflare).
+
+## Espace admin
+
+Adresse : `/admin/` (un seul compte, mot de passe modifiable dans **Réglages**).
+
+- **Demandes et clients** : le formulaire d'inscription, l'espace membre et les clics « Réserver » / WhatsApp sont enregistrés sur le serveur (en plus du message WhatsApp). Une fiche client est créée par numéro de téléphone ; statut, montant, paiements, notes, export Excel.
+- **Contenu** : formations, sessions, vidéos, avis vocaux, actualités et réglages se modifient dans l'admin. Chaque enregistrement régénère `contenu/site.js`, que les pages chargent avant `assets/js/data.js` (qui ne sert plus que de valeurs de secours).
+- **Données** : base SQLite dans `~/gysma-data/` (hors du dossier public). Fichiers envoyés dans `uploads/`. Ni l'un ni l'autre n'est dans git ni écrasé par `scripts/deploy.sh`.
+- Mot de passe oublié : `ssh … 'cd gysma-sante.mygympro.club && php api/setup.php -'` puis taper le nouveau mot de passe.
+- Le contenu de départ de la base vient de `api/seed.json` (généré par `node tools/export-seed.js`), utilisé une seule fois, à la création de la base.
