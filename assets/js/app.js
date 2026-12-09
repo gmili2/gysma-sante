@@ -110,6 +110,10 @@ function logRequest(label, msg) {
 }
 // Envoie une demande à l'espace admin (en plus de WhatsApp). Sans effet hors ligne.
 function sendDemande(d) {
+  // Meta Pixel : demande d'inscription = « Lead », ouverture de WhatsApp = « Contact »
+  if (typeof window.fbq === "function") {
+    try { window.fbq("track", d.type === "clic" ? "Contact" : "Lead", d.formation ? { content_name: d.formation } : {}); } catch { /* */ }
+  }
   if (location.protocol === "file:") return;
   const m = getMember() || {};
   const data = JSON.stringify(Object.assign({ nom: m.nom || "", tel: m.tel || "", ville: m.ville || "",
