@@ -606,3 +606,31 @@ footer .foot-line{display:flex;flex-wrap:wrap;gap:10px 30px;justify-content:spac
 .map-foot span{font-size:.9rem;opacity:.75}
 .contact .map-foot .btn-dark{background:var(--lime);color:var(--on-lime)}
 .form-note{margin:0;font-size:.82rem;opacity:.75}
+
+/* Inscription en ligne */
+.ins-sec{padding:0 0 clamp(50px,7vw,80px)}
+.ins-grid{display:grid;grid-template-columns:minmax(0,1fr) 340px;gap:28px;align-items:start}
+.ins-form fieldset{border:0;margin:0;padding:0 0 6px;display:grid;gap:12px}
+.ins-form legend{font:700 1.15rem "Bricolage Grotesque",sans-serif;color:var(--ink);padding:0;margin-bottom:10px}
+.ins-form legend .opt{font:500 .85rem "Figtree",sans-serif;color:var(--ink-soft)}
+.ins-fields{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px 14px}
+.ins-fields .full{grid-column:1/-1}
+.ins-form textarea{font:500 1rem "Figtree",sans-serif;color:var(--ink);background:var(--bg);border:1.5px solid var(--line);border-radius:12px;padding:.85em 1em;width:100%;resize:vertical}
+.ins-form textarea:focus{outline:none;border-color:var(--green)}
+.ins-form .hint{margin:0;padding:0;background:none;font-size:.85rem;color:var(--ink-soft);font-weight:400}
+.ins-form [aria-invalid="true"]{border-color:var(--hot)!important}
+.ins-photo{display:flex;gap:16px;align-items:center}
+.ph-prev{width:96px;height:120px;border-radius:14px;background:var(--surface-2) center/cover no-repeat;flex:none;border:1.5px dashed var(--line)}
+.ph-prev.has{border-style:solid}
+.hp{position:absolute;left:-9999px;width:1px;height:1px;opacity:0}
+.btn.block{width:100%;justify-content:center}
+.ins-side{display:grid;gap:18px;position:sticky;top:90px}
+.ins-side .side-card h2{font-size:1.15rem}
+.ins-steps{list-style:none;margin:0;padding:0;display:grid;gap:12px;counter-reset:s}
+.ins-steps li{counter-increment:s;display:grid;grid-template-columns:34px 1fr;gap:2px 12px}
+.ins-steps li::before{content:counter(s);grid-row:span 2;width:34px;height:34px;border-radius:50%;display:grid;place-items:center;background:var(--lime);color:var(--on-lime);font-weight:800}
+.ins-steps span{color:var(--ink-soft);font-size:.9rem}
+.ins-done{gap:12px}
+.ins-done p{margin:0}
+@media (max-width:900px){.ins-grid{grid-template-columns:1fr}.ins-side{position:static;order:-1}.ins-side .ins-steps{display:none}}
+@media (max-width:560px){.ins-fields{grid-template-columns:1fr}}

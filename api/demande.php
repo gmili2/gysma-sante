@@ -44,6 +44,7 @@ if ($tn !== '') {
     $pdo->prepare('INSERT INTO clients(created,updated,nom,tel,tel_norm,ville,profil,formation,session,statut,source) VALUES(?,?,?,?,?,?,?,?,?,?,?)')
       ->execute([$now, $now, $d['nom'], $d['tel'], $tn, $d['ville'], $d['profil'], $d['formation'], $d['session'], 'nouveau', $type]);
     $clientId = (int)$pdo->lastInsertId();
+    sheets_later();
   }
 }
 

@@ -24,9 +24,9 @@ const todayStr = () => { const d = new Date(); return d.getFullYear() + "-" + St
 const waNum = t => { let d = String(t || "").replace(/\D/g, ""); if (d.startsWith("00")) d = d.slice(2); if (d.length === 10 && d.startsWith("0")) d = "212" + d.slice(1); return d; };
 const waHref = (t, msg) => "https://wa.me/" + waNum(t) + (msg ? "?text=" + encodeURIComponent(msg) : "");
 
-const STATUTS = { nouveau: "Nouveau", contacte: "Contacté", attente: "En attente", inscrit: "Inscrit", termine: "Terminé", perdu: "Perdu" };
-const ST_COLORS = { nouveau: "#E08A2E", contacte: "#2B4C9B", attente: "#6B3FA0", inscrit: "#1F7A57", termine: "#6C8C7C", perdu: "#B5B5B5" };
-const TYPES_D = { formulaire: "Formulaire", membre: "Espace membre", clic: "Clic WhatsApp" };
+const STATUTS = { nouveau: "Préinscrit", contacte: "Contacté", attente: "En attente", inscrit: "Inscrit", termine: "Terminé", refuse: "Refusé", perdu: "Abandon" };
+const ST_COLORS = { nouveau: "#E08A2E", contacte: "#2B4C9B", attente: "#6B3FA0", inscrit: "#1F7A57", termine: "#6C8C7C", refuse: "#B83A22", perdu: "#B5B5B5" };
+const TYPES_D = { inscription: "Inscription en ligne", formulaire: "Formulaire", membre: "Espace membre", clic: "Clic WhatsApp" };
 const ETABS = { gysma: "Gysma Santé", ibnsina: "Institut Ibn Sina", larmen: "École de Santé Larmen" };
 const SESSION_TYPES = { certification: "Certification", atelier: "Atelier pratique", masterclass: "Masterclass", stage: "Stage en cabinet" };
 const NIVEAUX = { debutant: "Débutant", avance: "Avancé" };
@@ -41,6 +41,9 @@ const ICONS = {
   video: '<rect x="3" y="6" width="13" height="12" rx="2"/><path d="M16 10l5-3v10l-5-3"/>',
   mic: '<rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0014 0M12 18v3"/>',
   news: '<rect x="3" y="4" width="18" height="16" rx="2"/><path d="M7 8h10M7 12h10M7 16h6"/>',
+  group: '<circle cx="12" cy="7" r="3"/><circle cx="5" cy="9" r="2.2"/><circle cx="19" cy="9" r="2.2"/><path d="M6.5 20c0-3 2.5-5.5 5.5-5.5s5.5 2.5 5.5 5.5M1.5 18c0-2 1.6-3.8 3.6-4M22.5 18c0-2-1.6-3.8-3.6-4"/>',
+  money: '<rect x="2.5" y="6" width="19" height="12" rx="2"/><circle cx="12" cy="12" r="2.6"/><path d="M6 9.5v5M18 9.5v5"/>',
+  award: '<circle cx="12" cy="9" r="5.5"/><path d="M8.5 13.5L7 22l5-2.6 5 2.6-1.5-8.5"/>',
   gear: '<circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 00.3 1.8l.1.1a2 2 0 11-2.8 2.8l-.1-.1a1.7 1.7 0 00-1.8-.3 1.7 1.7 0 00-1 1.5V21a2 2 0 11-4 0v-.1a1.7 1.7 0 00-1.1-1.5 1.7 1.7 0 00-1.8.3l-.1.1a2 2 0 11-2.8-2.8l.1-.1a1.7 1.7 0 00.3-1.8 1.7 1.7 0 00-1.5-1H3a2 2 0 110-4h.1a1.7 1.7 0 001.5-1.1 1.7 1.7 0 00-.3-1.8l-.1-.1a2 2 0 112.8-2.8l.1.1a1.7 1.7 0 001.8.3H9a1.7 1.7 0 001-1.5V3a2 2 0 114 0v.1a1.7 1.7 0 001 1.5 1.7 1.7 0 001.8-.3l.1-.1a2 2 0 112.8 2.8l-.1.1a1.7 1.7 0 00-.3 1.8V9a1.7 1.7 0 001.5 1H21a2 2 0 110 4h-.1a1.7 1.7 0 00-1.5 1z"/>'
 };
 const svg = (k, s = 18) => '<svg viewBox="0 0 24 24" width="' + s + '" height="' + s + '" aria-hidden="true">' + ICONS[k] + "</svg>";
@@ -82,7 +85,7 @@ function upload(file, kind, onProgress) {
 }
 
 /* ---------- État ---------- */
-const S = { content: null, view: "" };
+const S = { content: null, view: "", params: new URLSearchParams() };
 async function loadContent() { S.content = (await api("content")).content; }
 async function saveContent(key, msg) {
   await run(api("content.save", { body: { key, value: S.content[key] } }), msg || "Enregistré : le site est à jour.");
@@ -113,10 +116,12 @@ async function refreshBadge() {
 /* ---------- Navigation ---------- */
 $$("#nav a").forEach(a => a.insertAdjacentHTML("afterbegin", svg(a.dataset.ico)));
 const VIEWS = {};
-const TITLES = { tableau: "Tableau de bord", demandes: "Demandes", clients: "Clients", formations: "Formations", sessions: "Sessions",
+const TITLES = { tableau: "Tableau de bord", demandes: "Demandes", clients: "Étudiants", groupes: "Groupes et présences", paiements: "Paiements", certificats: "Certificats",
+  formations: "Formations", sessions: "Sessions",
   videos: "Vidéos", avis: "Avis vocaux", articles: "Actualités", reglages: "Réglages" };
 function route() {
-  const v = (location.hash.slice(1) || "tableau").split("?")[0];
+  const [v0, qs] = (location.hash.slice(1) || "tableau").split("?");
+  const v = v0; S.params = new URLSearchParams(qs || "");
   const name = VIEWS[v] ? v : "tableau";
   S.view = name;
   $$("#nav a").forEach(a => a.classList.toggle("on", a.getAttribute("href") === "#" + name));
@@ -190,7 +195,7 @@ function fieldHTML(f, v) {
     const val = f.type === "lines" ? (v || []).join("\n") : f.type === "faq" ? (v || []).map(p => p[0] + " | " + p[1]).join("\n") : (v || "");
     input = '<textarea id="' + id + '" name="' + f.k + '" rows="' + (f.rows || 4) + '"' + req + ">" + esc(val) + "</textarea>";
   } else {
-    const t = { number: "number", date: "date", datetime: "datetime-local", email: "email", tel: "tel" }[f.type] || "text";
+    const t = { number: "number", date: "date", time: "time", datetime: "datetime-local", email: "email", tel: "tel" }[f.type] || "text";
     input = '<input id="' + id + '" type="' + t + '" name="' + f.k + '" value="' + esc(v ?? "") + '"' + req +
       (f.list ? ' list="' + f.list + '"' : "") + (f.type === "number" ? ' min="0" step="' + (f.step || 1) + '"' : "") + (f.ph ? ' placeholder="' + esc(f.ph) + '"' : "") + ">";
   }
@@ -276,47 +281,6 @@ function mediaMeta(file, kind) {
   });
 }
 
-/* ---------- Tableau de bord ---------- */
-VIEWS.tableau = async view => {
-  view.innerHTML = '<p class="muted">Chargement…</p>';
-  const d = await refreshBadge(); if (!d || S.view !== "tableau") return;
-  const st = d.statuts, total = Object.values(st).reduce((a, b) => a + b, 0);
-  const today = todayStr();
-  const soon = (S.content.sessions || []).filter(s => (s.fin || s.date) >= today).sort((a, b) => a.date.localeCompare(b.date)).slice(0, 6);
-  // 30 derniers jours
-  const days = []; const map = new Map(d.jours.map(j => [j.j, +j.n]));
-  for (let i = 29; i >= 0; i--) { const x = new Date(); x.setDate(x.getDate() - i); const k = x.toISOString().slice(0, 10); days.push([k, map.get(k) || 0]); }
-  const maxDay = Math.max(1, ...days.map(x => x[1]));
-  const maxTop = Math.max(1, ...d.top.map(t => +t.n));
-  view.innerHTML =
-    '<div class="kpis">' +
-      '<a class="kpi' + (d.aTraiter ? " alert" : "") + '" href="#demandes"><b>' + d.aTraiter + "</b><span>demandes à traiter</span></a>" +
-      '<a class="kpi" href="#clients"><b>' + d.nouveaux7 + "</b><span>nouveaux clients (7 jours)</span></a>" +
-      '<a class="kpi" href="#demandes"><b>' + d.clics7 + "</b><span>clics WhatsApp (7 jours)</span></a>" +
-      '<a class="kpi" href="#clients"><b>' + d.clients + "</b><span>clients au total</span></a>" +
-      '<div class="kpi"><b>' + money(d.paye) + "</b><span>encaissé</span></div>" +
-      '<div class="kpi"><b>' + money(d.reste) + "</b><span>reste à encaisser</span></div>" +
-    "</div>" +
-    '<div class="grid2">' +
-      '<div class="card"><h2>Suivi des clients</h2>' +
-        (total ? '<div class="pipeline">' + Object.keys(STATUTS).filter(k => st[k]).map(k => '<span style="width:' + (st[k] / total * 100) + "%;background:" + ST_COLORS[k] + '" title="' + STATUTS[k] + " : " + st[k] + '"></span>').join("") + "</div>" +
-          '<ul class="legend">' + Object.keys(STATUTS).map(k => '<li><i style="background:' + ST_COLORS[k] + '"></i>' + STATUTS[k] + " <b>" + (st[k] || 0) + "</b></li>").join("") + "</ul>"
-          : '<p class="empty">Aucun client pour l’instant. Les demandes du site arriveront ici.</p>') + "</div>" +
-      '<div class="card"><h2>Demandes des 30 derniers jours</h2><div class="spark">' +
-        days.map(([k, n]) => '<span style="height:' + (n / maxDay * 100) + '%" title="' + fmtD(k) + " : " + n + '"></span>').join("") + "</div></div>" +
-      '<div class="card"><h2>Formations les plus demandées <span class="muted small">(30 jours)</span></h2>' +
-        (d.top.length ? '<ul class="bars">' + d.top.map(t => "<li><span>" + esc(t.formation) + "</span><b>" + t.n + '</b><i style="--w:' + (t.n / maxTop * 100) + '%"></i></li>').join("") + "</ul>"
-          : '<p class="empty">Pas encore de données.</p>') + "</div>" +
-      '<div class="card"><div class="card-head"><h2>Prochaines sessions</h2><a href="#sessions" class="small">Tout voir</a></div>' +
-        (soon.length ? '<ul class="bars">' + soon.map(s => "<li><span><b>" + fmtD(s.date) + "</b> · " + esc(s.titre || s.formation) + ' <span class="muted">· ' + esc(s.ville) + "</span></span>" +
-          (+s.places <= 0 ? '<span class="pill st-perdu">Complet</span>' : +s.places <= 3 ? '<span class="pill st-nouveau">' + s.places + " pl.</span>" : '<span class="muted small">' + s.places + " pl.</span>") + "</li>").join("") + "</ul>"
-          : '<p class="empty">Aucune session à venir.</p>') + "</div>" +
-    "</div>" +
-    '<div class="card"><div class="card-head"><h2>Dernières demandes</h2><a href="#demandes" class="small">Tout voir</a></div>' +
-      (d.recentes.length ? '<ul class="feed">' + d.recentes.map(feedItem).join("") + "</ul>" : '<p class="empty">Aucune demande pour l’instant.</p>') + "</div>";
-  wireFeed(view);
-};
-
 /* ---------- Demandes ---------- */
 function feedItem(x) {
   const who = x.nom || x.cnom || (x.tel ? x.tel : "Visiteur anonyme");
@@ -349,11 +313,11 @@ function wireFeed(root, reload) {
   };
 }
 VIEWS.demandes = async view => {
-  const filters = [["atraiter", "À traiter"], ["formulaire", "Formulaires"], ["membre", "Espace membre"], ["clic", "Clics WhatsApp"], ["", "Toutes"]];
+  const filters = [["atraiter", "À traiter"], ["inscription", "Inscriptions en ligne"], ["formulaire", "Formulaires"], ["membre", "Espace membre"], ["clic", "Clics WhatsApp"], ["", "Toutes"]];
   let cur = S.demFilter ?? "atraiter";
   view.innerHTML = '<div class="toolbar"><div class="chips" id="d-chips">' +
     filters.map(([k, l]) => '<button type="button" class="chip" data-f="' + k + '" aria-pressed="' + (k === cur) + '">' + l + "</button>").join("") + "</div></div>" +
-    '<p class="muted small" style="margin:0">Les <b>formulaires</b> et les inscriptions à l’<b>espace membre</b> créent une fiche client. Les <b>clics WhatsApp</b> montrent ce qui intéresse les visiteurs ; ils sont rattachés à un client quand le visiteur a un espace membre.</p>' +
+    '<p class="muted small" style="margin:0">Les <b>inscriptions en ligne</b>, les <b>formulaires</b> et l’<b>espace membre</b> créent une fiche étudiant (préinscription). Les <b>clics WhatsApp</b> montrent ce qui intéresse les visiteurs ; ils sont rattachés à un client quand le visiteur a un espace membre.</p>' +
     '<ul class="feed" id="d-list"><li class="empty">Chargement…</li></ul>';
   const load = async () => {
     const r = await api("demandes", { query: { type: cur } });
@@ -367,16 +331,82 @@ VIEWS.demandes = async view => {
   load().catch(e => toast(e.message, true));
 };
 
-/* ---------- Clients ---------- */
-const CLIENT_FIELDS = () => [
+/* ---------- Tableau de bord ---------- */
+VIEWS.tableau = async view => {
+  view.innerHTML = '<p class="muted">Chargement…</p>';
+  const d = await refreshBadge(); if (!d || S.view !== "tableau") return;
+  const st = d.statuts, total = Object.values(st).reduce((a, b) => a + b, 0);
+  const nPre = ["nouveau", "contacte", "attente"].reduce((n, k) => n + (st[k] || 0), 0);
+  const nIns = (st.inscrit || 0) + (st.termine || 0);
+  const days = []; const map = new Map(d.jours.map(j => [j.j, +j.n]));
+  for (let i = 29; i >= 0; i--) { const x = new Date(); x.setDate(x.getDate() - i); const k = x.toISOString().slice(0, 10); days.push([k, map.get(k) || 0]); }
+  const maxDay = Math.max(1, ...days.map(x => x[1]));
+  const maxTop = Math.max(1, ...d.top.map(t => +t.n));
+  view.innerHTML =
+    '<div class="kpis">' +
+      '<a class="kpi' + (d.aTraiter ? " alert" : "") + '" href="#demandes"><b>' + d.aTraiter + "</b><span>demandes à traiter</span></a>" +
+      '<a class="kpi" href="#clients?tab=pre"><b>' + nPre + "</b><span>préinscriptions en cours</span></a>" +
+      '<a class="kpi" href="#clients?tab=inscrits"><b>' + nIns + "</b><span>étudiants inscrits</span></a>" +
+      '<a class="kpi" href="#groupes"><b>' + d.groupesActifs + "</b><span>groupes en cours</span></a>" +
+      '<a class="kpi" href="#paiements"><b>' + money(d.payeMois) + "</b><span>encaissé ce mois-ci</span></a>" +
+      '<a class="kpi" href="#paiements?tab=soldes"><b>' + money(d.reste) + "</b><span>reste à encaisser</span></a>" +
+      '<a class="kpi" href="#groupes"><b>' + (d.tauxPresence === null ? "—" : d.tauxPresence + " %") + "</b><span>taux de présence</span></a>" +
+      '<a class="kpi" href="#certificats"><b>' + d.certifsAttente + "</b><span>certificats en attente</span></a>" +
+    "</div>" +
+    (d.seancesAujourdhui.length ? '<div class="card"><h2>Séances d’aujourd’hui</h2><ul class="bars">' + d.seancesAujourdhui.map(s =>
+      '<li><span><b>' + esc(s.debut || "") + (s.fin ? "–" + esc(s.fin) : "") + "</b> · " + esc(s.gnom) + ' <span class="muted">· ' + esc(s.formation) + (s.formateur ? " · " + esc(s.formateur) : "") + "</span></span>" +
+      '<a class="btn sm primary" href="#groupes?id=' + s.groupe_id + "&appel=" + s.id + '">Faire l’appel</a></li>').join("") + "</ul></div>" : "") +
+    '<div class="grid2">' +
+      '<div class="card"><h2>Suivi des candidats</h2>' +
+        (total ? '<div class="pipeline">' + Object.keys(STATUTS).filter(k => st[k]).map(k => '<span style="width:' + (st[k] / total * 100) + "%;background:" + ST_COLORS[k] + '" title="' + STATUTS[k] + " : " + st[k] + '"></span>').join("") + "</div>" +
+          '<ul class="legend">' + Object.keys(STATUTS).map(k => '<li><i style="background:' + ST_COLORS[k] + '"></i>' + STATUTS[k] + " <b>" + (st[k] || 0) + "</b></li>").join("") + "</ul>"
+          : '<p class="empty">Aucun candidat pour l’instant. Les inscriptions du site arriveront ici.</p>') + "</div>" +
+      '<div class="card"><h2>Demandes des 30 derniers jours</h2><div class="spark">' +
+        days.map(([k, n]) => '<span style="height:' + (n / maxDay * 100) + '%" title="' + fmtD(k) + " : " + n + '"></span>').join("") + "</div></div>" +
+      '<div class="card"><h2>Formations les plus demandées <span class="muted small">(30 jours)</span></h2>' +
+        (d.top.length ? '<ul class="bars">' + d.top.map(t => "<li><span>" + esc(t.formation) + "</span><b>" + t.n + '</b><i style="--w:' + (t.n / maxTop * 100) + '%"></i></li>').join("") + "</ul>"
+          : '<p class="empty">Pas encore de données.</p>') + "</div>" +
+      '<div class="card"><div class="card-head"><h2>Dernières demandes</h2><a href="#demandes" class="small">Tout voir</a></div>' +
+        (d.recentes.length ? '<ul class="feed">' + d.recentes.slice(0, 5).map(feedItem).join("") + "</ul>" : '<p class="empty">Aucune demande pour l’instant.</p>') + "</div>" +
+    "</div>";
+  wireFeed(view);
+};
+
+/* ---------- Étudiants : préinscriptions, inscrits, fiche complète ---------- */
+const NIVEAUX_ETUDES = ["Sans diplôme", "Niveau collège", "Niveau lycée", "Baccalauréat", "Bac +2", "Licence (Bac +3)", "Master (Bac +5)", "Doctorat"];
+const CONNU = ["Facebook", "Instagram", "TikTok", "Google", "WhatsApp", "Bouche-à-oreille", "Ancien stagiaire", "Autre"];
+const PAY = { paye: ["Payé", "st-inscrit"], partiel: ["Partiellement payé", "st-nouveau"], non: ["Non payé", "st-perdu"] };
+const MODES = ["Espèces", "Virement", "Chèque", "Carte", "Autre"];
+const PRES = { present: ["Présent", "p-ok", "✓"], absent: ["Absent", "p-ko", "✗"], retard: ["En retard", "p-late", "R"], excuse: ["Excusé", "p-exc", "E"] };
+const CERT_TYPES = ["Attestation de formation", "Certificat de formation", "Attestation de stage", "Attestation de présence", "Diplôme"];
+const rateOf = (np, na) => np + na ? Math.round(np / (np + na) * 100) : null;
+const ratePill = (np, na) => { const r = rateOf(np, na); return r === null ? '<span class="muted small">—</span>' : '<span class="pill ' + (r >= 80 ? "st-inscrit" : r >= 60 ? "st-nouveau" : "st-refuse") + '">' + r + " %</span>"; };
+const payPill = c => !c.montant && !c.paye ? '<span class="muted small">Montant à fixer</span>' : '<span class="pill ' + PAY[c.paiement][1] + '">' + PAY[c.paiement][0] + "</span>";
+const initials = n => String(n || "?").trim().split(/\s+/).slice(0, 2).map(w => w[0] || "").join("").toUpperCase();
+const photoURL = c => "../api/admin.php?a=photo&id=" + c.id + "&t=" + (c.updated || 0);
+const avatar = (c, cls) => c.photo ? '<img class="avatar ' + (cls || "") + '" src="' + photoURL(c) + '" alt="" loading="lazy">' : '<span class="avatar ' + (cls || "") + '">' + esc(initials(c.nom)) + "</span>";
+const stPill = s => '<span class="pill st-' + esc(s) + '">' + esc(STATUTS[s] || s) + "</span>";
+const isPre = s => ["nouveau", "contacte", "attente"].includes(s);
+
+let GROUPES = null;
+async function loadGroupes(force) { if (!GROUPES || force) GROUPES = (await api("groupes")).groupes; return GROUPES; }
+const groupeOptions = () => (GROUPES || []).filter(g => !+g.archive).map(g => [g.id, g.nom + " · " + g.formation]);
+
+const ETU_FIELDS = () => [
   { k: "nom", label: "Nom complet", req: true }, { k: "tel", label: "Téléphone (WhatsApp)", type: "tel", ph: "06 12 34 56 78" },
-  { k: "ville", label: "Ville", list: "dl-villes" }, { k: "profil", label: "Profil", ph: "ex. Infirmière, étudiant…" },
-  { k: "email", label: "E-mail", type: "email" },
-  { k: "statut", label: "Statut", type: "select", options: Object.entries(STATUTS) },
+  { k: "email", label: "E-mail", type: "email" }, { k: "cin", label: "CIN" },
+  { k: "naissance", label: "Date de naissance", type: "date" }, { k: "sexe", label: "Sexe", type: "select", empty: "—", options: [["F", "Femme"], ["H", "Homme"]] },
+  { k: "nationalite", label: "Nationalité" }, { k: "ville", label: "Ville", list: "dl-villes" },
+  { k: "adresse", label: "Adresse", full: true },
+  { k: "niveau", label: "Niveau d’études", type: "select", empty: "—", options: NIVEAUX_ETUDES.map(n => [n, n]) },
+  { k: "profil", label: "Profession / profil" },
   { k: "formation", label: "Formation", type: "select", empty: "—", options: formationOptions },
-  { k: "session", label: "Session", hint: " (date, ville)", type: "select", empty: "—", options: sessionOptions },
-  { k: "montant", label: "Montant total (DH)", type: "number" }, { k: "paye", label: "Déjà payé (DH)", type: "number" },
-  { k: "notes", label: "Notes", type: "textarea", rows: 4, full: true }
+  { k: "session", label: "Session souhaitée", type: "select", empty: "—", options: sessionOptions },
+  { k: "groupe_id", label: "Groupe", type: "select", empty: "Aucun groupe", options: groupeOptions },
+  { k: "statut", label: "Statut", type: "select", options: Object.entries(STATUTS) },
+  { k: "montant", label: "Montant total de la formation (DH)", type: "number" },
+  { k: "connu", label: "Nous a connus par", type: "select", empty: "—", options: CONNU.map(x => [x, x]) },
+  { k: "notes", label: "Notes internes", type: "textarea", rows: 3, full: true }
 ];
 function formationOptions() {
   const cats = S.content.settings.categories || [];
@@ -385,72 +415,478 @@ function formationOptions() {
 function sessionLabel(s) { return fmtD(s.date) + " · " + s.ville + " · " + (s.titre || s.formation); }
 function sessionOptions() { return S.content.sessions.slice().sort((a, b) => a.date.localeCompare(b.date)).map(s => [sessionLabel(s), sessionLabel(s)]); }
 function villesDatalist() { return '<datalist id="dl-villes">' + (S.content.settings.villes || []).map(v => '<option value="' + esc(v) + '">').join("") + "</datalist>"; }
+const formationsList = () => S.content.formations.map(f => f.nom).sort((a, b) => a.localeCompare(b, "fr"));
 
 VIEWS.clients = async view => {
-  topActions('<a class="btn" href="../api/admin.php?a=clients.csv">⬇ <span>Export Excel</span></a><button type="button" class="btn primary" id="c-new">+ <span>Nouveau client</span></button>');
+  await loadGroupes().catch(() => {});
+  topActions('<a class="btn" href="../api/admin.php?a=clients.csv">⬇ <span>Export Excel</span></a><button type="button" class="btn primary" id="c-new">+ <span>Nouvel étudiant</span></button>');
   $("#c-new").onclick = () => openClient(0, load);
-  let st = S.cliStatut || "", q = "";
-  view.innerHTML = '<div class="toolbar"><input type="search" class="search" id="c-q" placeholder="Rechercher : nom, téléphone, ville, formation…">' +
-    '<div class="chips" id="c-chips"><button type="button" class="chip" data-s="" aria-pressed="' + (!st) + '">Tous</button>' +
-    Object.entries(STATUTS).map(([k, l]) => '<button type="button" class="chip" data-s="' + k + '" aria-pressed="' + (k === st) + '">' + l + "</button>").join("") + "</div></div>" +
-    '<div class="table-wrap"><table><thead><tr><th>Client</th><th>Formation</th><th>Statut</th><th class="num">Payé / total</th><th>Activité</th><th></th></tr></thead><tbody id="c-body"><tr><td colspan="6" class="empty">Chargement…</td></tr></tbody></table></div>';
+  const tabs = [["pre", "Préinscriptions"], ["inscrits", "Inscrits"], ["refuses", "Refusés / abandons"], ["", "Tous"]];
+  let tab = S.params.get("tab") ?? S.etuTab ?? "pre", q = "", formation = "", groupe = S.params.get("groupe") || "", paiement = "";
+  view.innerHTML = '<div class="toolbar"><div class="chips" id="c-tabs">' + tabs.map(([k, l]) => '<button type="button" class="chip" data-t="' + k + '" aria-pressed="' + (k === tab) + '">' + l + '<b data-n="' + k + '"></b></button>').join("") + "</div></div>" +
+    '<div class="toolbar"><input type="search" class="search" id="c-q" placeholder="Rechercher : nom, téléphone, CIN, ville…">' +
+    '<select id="c-f" class="fsel"><option value="">Toutes les formations</option>' + formationsList().map(n => '<option>' + esc(n) + "</option>").join("") + "</select>" +
+    '<select id="c-g" class="fsel"><option value="">Tous les groupes</option><option value="aucun">Sans groupe</option>' + (GROUPES || []).map(g => '<option value="' + g.id + '"' + (String(g.id) === groupe ? " selected" : "") + ">" + esc(g.nom) + "</option>").join("") + "</select>" +
+    '<select id="c-p" class="fsel"><option value="">Tous les paiements</option><option value="non">Non payé</option><option value="partiel">Partiellement payé</option><option value="paye">Payé</option></select></div>' +
+    '<div class="table-wrap"><table><thead><tr><th>Étudiant</th><th>Formation · groupe</th><th>Statut</th><th>Paiement</th><th>Présence</th><th></th></tr></thead><tbody id="c-body"><tr><td colspan="6" class="empty">Chargement…</td></tr></tbody></table></div>';
   async function load() {
-    const r = await api("clients", { query: { q, statut: st } });
+    const r = await api("clients", { query: { q, statut: tab, formation, groupe, paiement } });
+    $$("[data-n]", view).forEach(b => { const n = r.counts[b.dataset.n]; b.textContent = n === undefined ? "" : n; });
     const body = $("#c-body"); if (!body) return;
     body.innerHTML = r.clients.length ? r.clients.map(c =>
-      '<tr data-id="' + c.id + '"><td><b>' + esc(c.nom || "Sans nom") + '</b><span class="sub">' + esc([c.tel, c.ville].filter(Boolean).join(" · ")) + "</span></td>" +
-      "<td>" + esc(c.formation || "—") + (c.session ? '<span class="sub">' + esc(c.session) + "</span>" : "") + "</td>" +
-      '<td class="acts" style="text-align:left"><select class="pill-select st-' + c.statut + '" data-st="' + c.id + '" aria-label="Statut">' +
-        Object.entries(STATUTS).map(([k, l]) => '<option value="' + k + '"' + (k === c.statut ? " selected" : "") + ">" + l + "</option>").join("") + "</select></td>" +
-      '<td class="num">' + (c.montant ? money(c.paye) + '<span class="sub">sur ' + money(c.montant) + "</span>" : '<span class="muted">—</span>') + "</td>" +
-      "<td>" + ago(c.updated) + '<span class="sub">' + c.nd + " demande" + (c.nd > 1 ? "s" : "") + "</span></td>" +
-      '<td class="acts">' + (c.tel ? '<a class="btn sm wa" href="' + esc(waHref(c.tel, "Bonjour " + c.nom.split(" ")[0] + ", ")) + '" target="_blank" rel="noopener">WhatsApp</a>' : "") + "</td></tr>").join("")
-      : '<tr><td colspan="6" class="empty">' + (q || st ? "Aucun client ne correspond." : "Aucun client pour l’instant. Ajoutez-en un ou attendez les demandes du site.") + "</td></tr>";
+      '<tr data-id="' + c.id + '"><td><div class="who-cell">' + avatar(c) + "<div><b>" + esc(c.nom || "Sans nom") + '</b><span class="sub">' + esc([c.tel, c.ville].filter(Boolean).join(" · ")) + "</span></div></div></td>" +
+      "<td>" + esc(c.formation || "—") + '<span class="sub">' + (c.gnom ? esc(c.gnom) : isPre(c.statut) ? "Demandé " + ago(c.created) : "Sans groupe") + "</span></td>" +
+      "<td>" + stPill(c.statut) + "</td>" +
+      "<td>" + payPill(c) + (c.reste ? '<span class="sub">reste ' + money(c.reste) + "</span>" : "") + "</td>" +
+      "<td>" + ratePill(c.np, c.na) + "</td>" +
+      '<td class="acts">' + (isPre(c.statut) ? '<button type="button" class="btn sm primary" data-ok="' + c.id + '">Confirmer</button><button type="button" class="btn sm danger" data-ko="' + c.id + '">Refuser</button>'
+        : c.tel ? '<a class="btn sm wa" href="' + esc(waHref(c.tel, "Bonjour " + (c.nom || "").split(" ")[0] + ", ")) + '" target="_blank" rel="noopener">WhatsApp</a>' : "") + "</td></tr>").join("")
+      : '<tr><td colspan="6" class="empty">' + (q || formation || groupe || paiement ? "Aucun étudiant ne correspond." : tab === "pre" ? "Aucune préinscription en attente." : "Aucun étudiant.") + "</td></tr>";
+    S.etuList = r.clients;
   }
   let t; $("#c-q").oninput = e => { clearTimeout(t); t = setTimeout(() => { q = e.target.value.trim(); load(); }, 250); };
-  $("#c-chips").onclick = e => { const b = e.target.closest("[data-s]"); if (!b) return; st = S.cliStatut = b.dataset.s;
-    $$("#c-chips .chip").forEach(c => c.setAttribute("aria-pressed", c === b)); load(); };
-  $("#c-body").onclick = e => { if (e.target.closest(".acts")) return; const tr = e.target.closest("tr[data-id]"); if (tr) openClient(+tr.dataset.id, load); };
-  $("#c-body").onchange = async e => {
-    const s = e.target.closest("[data-st]"); if (!s) return;
-    const r = await api("client", { query: { id: s.dataset.st } });
-    await run(api("client.save", { body: { client: Object.assign(r.client, { statut: s.value }) } }), "Statut mis à jour.");
-    s.className = "pill-select st-" + s.value;
+  $("#c-f").onchange = e => { formation = e.target.value; load(); };
+  $("#c-g").onchange = e => { groupe = e.target.value; load(); };
+  $("#c-p").onchange = e => { paiement = e.target.value; load(); };
+  $("#c-tabs").onclick = e => { const b = e.target.closest("[data-t]"); if (!b) return; tab = S.etuTab = b.dataset.t;
+    $$("#c-tabs .chip").forEach(c => c.setAttribute("aria-pressed", c === b)); load(); };
+  $("#c-body").onclick = async e => {
+    const ok = e.target.closest("[data-ok]"), ko = e.target.closest("[data-ko]");
+    if (ok) return confirmInscription(S.etuList.find(c => c.id === +ok.dataset.ok), load);
+    if (ko) return refuseInscription(S.etuList.find(c => c.id === +ko.dataset.ko), load);
+    if (e.target.closest(".acts")) return;
+    const tr = e.target.closest("tr[data-id]"); if (tr) openClient(+tr.dataset.id, load);
   };
   load().catch(e => toast(e.message, true));
 };
 
+// Confirmer une inscription : choix du groupe et du montant
+async function confirmInscription(c, reload) {
+  await loadGroupes().catch(() => {});
+  const same = (GROUPES || []).filter(g => !+g.archive && g.formation === c.formation);
+  const others = (GROUPES || []).filter(g => !+g.archive && g.formation !== c.formation);
+  const opt = g => '<option value="' + g.id + '" data-prix="' + (+g.prix || 0) + '">' + esc(g.nom) + " · " + esc(g.formation) + (g.debut ? " · dès le " + fmtD(g.debut) : "") + "</option>";
+  openModal("Confirmer l’inscription de " + (c.nom || "ce candidat"),
+    '<p class="muted" style="margin:0">Formation demandée : <b>' + esc(c.formation || "—") + "</b>" + (c.session ? " · " + esc(c.session) : "") + "</p>" +
+    '<div class="fields"><label><span>Groupe</span><select name="groupe_id"><option value="">Plus tard</option>' +
+      (same.length ? '<optgroup label="' + esc(c.formation) + '">' + same.map(opt).join("") + "</optgroup>" : "") +
+      (others.length ? '<optgroup label="Autres groupes">' + others.map(opt).join("") + "</optgroup>" : "") + "</select></label>" +
+    '<label><span>Montant total (DH)</span><input type="number" min="0" name="montant" value="' + (c.montant || "") + '"></label></div>' +
+    (!(GROUPES || []).length ? '<p class="muted small" style="margin:0">Aucun groupe créé pour l’instant : vous pourrez l’ajouter depuis la page Groupes.</p>' : ""),
+    '<button type="button" class="btn" data-close>Annuler</button><button type="button" class="btn primary" id="ci-ok">Confirmer l’inscription</button>');
+  const f = $("#modal-form");
+  if (same.length === 1) { f.elements.groupe_id.value = same[0].id; if (!c.montant && +same[0].prix) f.elements.montant.value = same[0].prix; }
+  f.elements.groupe_id.onchange = e => { const o = e.target.selectedOptions[0]; if (o && +o.dataset.prix && !+f.elements.montant.value) f.elements.montant.value = o.dataset.prix; };
+  $("#ci-ok").onclick = async () => {
+    try {
+      await run(api("client.statut", { body: { id: c.id, statut: "inscrit", groupe_id: +f.elements.groupe_id.value || 0, montant: +f.elements.montant.value || 0 } }), "Inscription confirmée.");
+      modal.close(); reload ? reload() : route();
+    } catch { /* */ }
+  };
+}
+async function refuseInscription(c, reload) {
+  if (!await confirmBox("Refuser la demande d’inscription de " + (c.nom || "ce candidat") + " ? Sa fiche reste consultable dans « Refusés ».", "Refuser")) return;
+  await run(api("client.statut", { body: { id: c.id, statut: "refuse" } }), "Inscription refusée.");
+  reload ? reload() : route();
+}
+
 async function openClient(id, reload) {
-  let c = { statut: "nouveau" }, dem = [];
-  if (id) { const r = await run(api("client", { query: { id } })); c = r.client; dem = r.demandes; }
-  const fields = CLIENT_FIELDS();
-  // Garder une formation ou une session qui n'existe plus dans les listes
-  ["formation", "session"].forEach(k => {
+  await loadGroupes().catch(() => {});
+  let data = { client: { statut: "nouveau" }, demandes: [], paiements: [], certificats: [], presences: [] };
+  if (id) data = await run(api("client", { query: { id } }));
+  const c = data.client;
+  const fields = ETU_FIELDS();
+  ["formation", "session"].forEach(k => {   // garder une formation ou une session qui n'existe plus
     const f = fields.find(x => x.k === k), base = f.options;
     f.options = () => { const o = base(); return c[k] && !JSON.stringify(o).includes(JSON.stringify(c[k])) ? [[c[k], c[k] + " (ancienne)"], ...o] : o; };
   });
-  const reste = (+c.montant || 0) - (+c.paye || 0);
-  const form = openModal(id ? c.nom || "Client" : "Nouveau client",
-    villesDatalist() + formFields(fields, c) +
-    (id ? '<div class="money"><span>Reste à payer : <b>' + money(Math.max(0, reste)) + "</b></span><span class=\"muted\">Client depuis le " + fmtTs(c.created).split(" · ")[0] + " · origine : " + esc({ formulaire: "formulaire du site", membre: "espace membre", clic: "clic WhatsApp", admin: "ajout manuel" }[c.source] || c.source) + "</span></div>" +
-      "<div><h3 style=\"font-size:1rem;margin-bottom:8px\">Historique (" + dem.length + ")</h3>" +
-      (dem.length ? '<ul class="timeline">' + dem.map(d => "<li><b>" + fmtTs(+d.ts) + "</b> · " + esc(d.type === "clic" ? d.label || "Clic WhatsApp" : TYPES_D[d.type] || d.type) +
-        (d.formation ? " · " + esc(d.formation) : "") + (d.session ? ' <span class="muted">(' + esc(d.session) + ")</span>" : "") +
-        (d.message && d.type !== "clic" ? '<div class="muted">' + esc(d.message) + "</div>" : "") + "</li>").join("") + "</ul>" : '<p class="muted small">Aucune demande enregistrée.</p>') + "</div>" : ""),
+  const tabsHTML = id ? '<div class="chips mtabs" id="m-tabs">' + [["info", "Informations"], ["pay", "Paiements"], ["pres", "Présences"], ["cert", "Certificats"], ["hist", "Historique"]]
+    .map(([k, l], i) => '<button type="button" class="chip" data-tab="' + k + '" aria-pressed="' + (i === 0) + '">' + l + "</button>").join("") + "</div>" : "";
+  const head = id ? '<div class="etu-head">' + avatar(c, "big") + '<div class="etu-id"><h3>' + esc(c.nom || "Sans nom") + "</h3><p>" + stPill(c.statut) + " " + payPill(c) +
+      ' <span class="muted small">' + (c.gnom ? "Groupe " + esc(c.gnom) : "Sans groupe") + "</span></p>" +
+      '<label class="linkbtn small photo-btn">' + (c.photo ? "Changer la photo" : "Ajouter une photo") + '<input type="file" accept="image/jpeg,image/png,image/webp" id="m-photo" hidden></label></div>' +
+      (isPre(c.statut) ? '<div class="etu-acts"><button type="button" class="btn sm primary" id="m-ok">Confirmer</button><button type="button" class="btn sm danger" id="m-ko">Refuser</button></div>' : "") + "</div>" : "";
+  const form = openModal(id ? "Fiche étudiant" : "Nouvel étudiant",
+    head + tabsHTML + villesDatalist() +
+    '<div data-pane="info">' + formFields(fields, Object.assign({}, c, { groupe_id: c.groupe_id || "" })) + "</div>" +
+    (id ? '<div data-pane="pay" hidden></div><div data-pane="pres" hidden></div><div data-pane="cert" hidden></div><div data-pane="hist" hidden></div>' : ""),
     (id ? '<button type="button" class="btn danger left" id="c-del">Supprimer</button>' : "") +
-    (c.tel ? '<a class="btn wa" href="' + esc(waHref(c.tel, "Bonjour " + (c.nom || "").split(" ")[0] + ", ")) + '" target="_blank" rel="noopener">WhatsApp</a><a class="btn" href="tel:' + esc(c.tel.replace(/\s/g, "")) + '">Appeler</a>' : "") +
+    (c.tel ? '<a class="btn wa" href="' + esc(waHref(c.tel, "Bonjour " + (c.nom || "").split(" ")[0] + ", ")) + '" target="_blank" rel="noopener">WhatsApp</a>' : "") +
     '<button type="button" class="btn primary" id="c-save">Enregistrer</button>');
+  const refresh = async () => { data = await api("client", { query: { id } }); panes(); };
+  function panes() {
+    const cl = data.client;
+    // Paiements
+    $('[data-pane="pay"]', form).innerHTML =
+      '<div class="money-cards"><div><span>Montant total</span><b>' + money(cl.montant) + "</b></div><div><span>Déjà payé</span><b>" + money(cl.paye) + "</b></div>" +
+      '<div class="' + (cl.reste ? "due" : "") + '"><span>Reste à payer</span><b>' + money(cl.reste) + "</b></div><div><span>Statut</span><b>" + payPill(cl) + "</b></div></div>" +
+      (!cl.montant ? '<p class="muted small" style="margin:0">Indiquez le montant total dans l’onglet Informations pour calculer le reste.</p>' : "") +
+      '<div class="addrow"><input type="date" id="p-date" value="' + todayStr() + '" aria-label="Date"><input type="number" id="p-mt" min="1" placeholder="Montant (DH)" value="' + (cl.reste || "") + '" aria-label="Montant">' +
+      '<select id="p-mode" aria-label="Mode">' + MODES.map(m => "<option>" + m + "</option>").join("") + '</select><input id="p-note" placeholder="Note (facultatif)" aria-label="Note">' +
+      '<button type="button" class="btn primary" id="p-add">+ Ajouter le paiement</button></div>' +
+      (data.paiements.length ? '<table class="mini"><thead><tr><th>Date</th><th class="num">Montant</th><th>Mode</th><th>Note</th><th></th></tr></thead><tbody>' +
+        data.paiements.map(p => "<tr><td>" + fmtD(p.date) + '</td><td class="num"><b>' + money(p.montant) + "</b></td><td>" + esc(p.mode) + "</td><td>" + esc(p.note) + '</td><td class="acts"><button type="button" class="ico" data-pdel="' + p.id + '" aria-label="Supprimer ce paiement" title="Supprimer">✕</button></td></tr>').join("") + "</tbody></table>"
+        : '<p class="empty">Aucun paiement enregistré.</p>');
+    $("#p-add").onclick = async () => {
+      try { await run(api("paiement.add", { body: { client_id: id, date: $("#p-date").value, montant: +$("#p-mt").value, mode: $("#p-mode").value, note: $("#p-note").value } }), "Paiement enregistré."); await refresh(); } catch { /* */ }
+    };
+    $$("[data-pdel]", form).forEach(b => b.onclick = async () => {
+      if (!await confirmBox("Supprimer ce paiement ?")) return;
+      await run(api("paiement.delete", { body: { id: +b.dataset.pdel } }), "Paiement supprimé."); await refresh();
+    });
+    // Présences
+    const marked = data.presences.filter(p => p.statut);
+    const np = marked.filter(p => p.statut === "present" || p.statut === "retard").length, na = marked.filter(p => p.statut === "absent").length;
+    $('[data-pane="pres"]', form).innerHTML =
+      '<div class="money-cards"><div><span>Présences</span><b>' + np + "</b></div><div><span>Absences</span><b>" + na + "</b></div><div><span>Excusées</span><b>" + marked.filter(p => p.statut === "excuse").length +
+      "</b></div><div><span>Taux de présence</span><b>" + ratePill(np, na) + "</b></div></div>" +
+      (data.presences.length ? '<table class="mini"><thead><tr><th>Séance</th><th>Groupe</th><th>Présence</th></tr></thead><tbody>' +
+        data.presences.map(p => "<tr><td>" + fmtD(p.date) + (p.debut ? ' <span class="muted">' + esc(p.debut) + "</span>" : "") + (p.sujet ? '<span class="sub">' + esc(p.sujet) + "</span>" : "") + "</td><td>" + esc(p.gnom) + "</td><td>" +
+          (p.statut ? '<span class="pres ' + PRES[p.statut][1] + '">' + PRES[p.statut][0] + "</span>" : p.date > todayStr() ? '<span class="muted small">À venir</span>' : '<span class="muted small">Non noté</span>') + "</td></tr>").join("") + "</tbody></table>"
+        : '<p class="empty">' + (cl.groupe_id ? "Aucune séance planifiée pour son groupe." : "Ajoutez l’étudiant à un groupe pour suivre ses présences.") + "</p>");
+    // Certificats
+    $('[data-pane="cert"]', form).innerHTML =
+      (data.certificats.length ? '<table class="mini"><thead><tr><th>Type</th><th>Statut</th><th>Délivré le</th><th>Remis le</th><th></th></tr></thead><tbody>' +
+        data.certificats.map(x => '<tr data-cert="' + x.id + '"><td><b>' + esc(x.type) + "</b>" + (x.note ? '<span class="sub">' + esc(x.note) + "</span>" : "") + "</td><td>" +
+          (x.statut === "delivre" ? '<span class="pill st-inscrit">Délivré</span>' : '<span class="pill st-nouveau">En attente</span>') + "</td><td>" + (fmtD(x.date_delivrance) || "—") + "</td><td>" + (fmtD(x.date_remise) || "—") +
+          '</td><td class="acts"><button type="button" class="btn sm" data-cedit="' + x.id + '">Modifier</button></td></tr>').join("") + "</tbody></table>"
+        : '<p class="empty">Aucun certificat enregistré.</p>') +
+      '<p style="margin:0"><button type="button" class="btn" id="cert-add">+ Ajouter un certificat</button></p>';
+    $("#cert-add").onclick = () => editCertificat({ client_id: id, type: CERT_TYPES[1], statut: "attente" }, refreshInModal);
+    $$("[data-cedit]", form).forEach(b => b.onclick = () => editCertificat(data.certificats.find(x => x.id === +b.dataset.cedit), refreshInModal));
+    // Historique
+    $('[data-pane="hist"]', form).innerHTML = '<p class="muted small" style="margin:0">Fiche créée le ' + fmtTs(cl.created).split(" · ")[0] + " · origine : " +
+      esc({ inscription: "inscription en ligne", formulaire: "formulaire du site", membre: "espace membre", clic: "clic WhatsApp", admin: "ajout manuel" }[cl.source] || cl.source) + "</p>" +
+      (data.demandes.length ? '<ul class="timeline">' + data.demandes.map(d => "<li><b>" + fmtTs(+d.ts) + "</b> · " + esc(d.type === "clic" ? d.label || "Clic WhatsApp" : TYPES_D[d.type] || d.type) +
+        (d.formation ? " · " + esc(d.formation) : "") + (d.session ? ' <span class="muted">(' + esc(d.session) + ")</span>" : "") +
+        (d.message && d.type !== "clic" ? '<div class="muted">' + esc(d.message) + "</div>" : "") + "</li>").join("") + "</ul>" : '<p class="muted small">Aucune demande enregistrée.</p>');
+  }
+  // Le certificat s'édite dans une 2e fenêtre : on rafraîchit la fiche ensuite
+  async function refreshInModal() { await refresh(); showTab("cert"); }
+  function showTab(k) {
+    $$("[data-pane]", form).forEach(p => p.hidden = p.dataset.pane !== k);
+    $$("#m-tabs .chip").forEach(b => b.setAttribute("aria-pressed", b.dataset.tab === k));
+    $("#c-save").hidden = k !== "info";
+  }
+  if (id) {
+    panes();
+    $("#m-tabs").onclick = e => { const b = e.target.closest("[data-tab]"); if (b) showTab(b.dataset.tab); };
+    if (S.openTab) { showTab(S.openTab); S.openTab = null; }
+    if ($("#m-ok")) { $("#m-ok").onclick = () => { modal.close(); confirmInscription(c, reload); }; $("#m-ko").onclick = () => { modal.close(); refuseInscription(c, reload); }; }
+    $("#m-photo").onchange = async e => {
+      const file = e.target.files[0]; if (!file) return;
+      const fd = new FormData(); fd.append("file", await shrinkImage(file)); fd.append("id", id);
+      try {
+        const r = await fetch("../api/admin.php?a=photo.upload", { method: "POST", body: fd, headers: { "X-CSRF": CSRF }, credentials: "same-origin" }).then(r => r.json());
+        if (!r.ok) throw new Error(r.error);
+        toast("Photo enregistrée."); modal.close(); openClient(id, reload);
+      } catch (x) { toast(x.message, true); }
+    };
+  }
   $("#c-save").onclick = async () => {
     if (missing(form, fields)) return;
     const o = readFields(form, fields, { id: c.id });
-    ["montant", "paye"].forEach(k => o[k] = +o[k] || 0);
-    try { await run(api("client.save", { body: { client: o } }), "Client enregistré."); modal.close(); reload ? reload() : route(); } catch { /* message affiché */ }
+    o.montant = +o.montant || 0; o.groupe_id = +o.groupe_id || 0;
+    try { await run(api("client.save", { body: { client: o } }), "Fiche enregistrée."); modal.close(); reload ? reload() : route(); } catch { /* message affiché */ }
   };
   if (id) $("#c-del").onclick = async () => {
-    if (!await confirmBox("Supprimer la fiche de " + (c.nom || "ce client") + " ? Ses demandes restent dans l’historique, sans lien.")) return;
-    await run(api("client.delete", { body: { id } }), "Client supprimé."); reload ? reload() : route();
+    if (!await confirmBox("Supprimer définitivement la fiche de " + (c.nom || "cet étudiant") + " (paiements, présences et certificats compris) ?")) return;
+    await run(api("client.delete", { body: { id } }), "Fiche supprimée."); modal.close(); reload ? reload() : route();
   };
 }
+// Réduit une photo avant envoi (côté navigateur) : 900 px max, JPEG
+function shrinkImage(file) {
+  return new Promise(res => {
+    const img = new Image(), url = URL.createObjectURL(file);
+    img.onload = () => {
+      const k = Math.min(1, 900 / Math.max(img.width, img.height));
+      const c = document.createElement("canvas"); c.width = Math.round(img.width * k); c.height = Math.round(img.height * k);
+      c.getContext("2d").drawImage(img, 0, 0, c.width, c.height); URL.revokeObjectURL(url);
+      c.toBlob(b => res(b ? new File([b], "photo.jpg", { type: "image/jpeg" }) : file), "image/jpeg", .85);
+    };
+    img.onerror = () => { URL.revokeObjectURL(url); res(file); };
+    img.src = url;
+  });
+}
+
+// Fenêtre secondaire (par-dessus une fiche) : formulaire simple
+function subModal(title, bodyHTML, okLabel, onOk, extraFoot) {
+  const d = document.createElement("dialog");
+  d.className = "modal"; d.style.width = "min(560px, calc(100% - 24px))";
+  d.innerHTML = '<form class="modal-card" novalidate><header><h2>' + esc(title) + '</h2><button type="button" class="x" data-no aria-label="Fermer">×</button></header><div class="modal-body">' + bodyHTML +
+    '</div><footer>' + (extraFoot || "") + '<button type="button" class="btn" data-no>Annuler</button><button type="submit" class="btn primary">' + esc(okLabel) + "</button></footer></form>";
+  document.body.appendChild(d);
+  const f = $("form", d);
+  d.addEventListener("click", e => { if (e.target === d || e.target.closest("[data-no]")) d.close(); });
+  d.addEventListener("close", () => d.remove());
+  f.addEventListener("submit", async e => { e.preventDefault(); try { if (await onOk(f) !== false) d.close(); } catch (x) { toast(x.message, true); } });
+  d.showModal();
+  return { d, f };
+}
+function editCertificat(x, after) {
+  const F = [
+    { k: "type", label: "Type de certificat", req: true, list: "dl-cert" },
+    { k: "statut", label: "Statut", type: "select", options: [["attente", "En attente"], ["delivre", "Délivré"]] },
+    { k: "date_delivrance", label: "Date de délivrance", type: "date" }, { k: "date_remise", label: "Remis à l’étudiant le", type: "date" },
+    { k: "note", label: "Note", full: true }
+  ];
+  const { d } = subModal(x.id ? "Modifier le certificat" : "Nouveau certificat",
+    '<datalist id="dl-cert">' + CERT_TYPES.map(t => '<option value="' + esc(t) + '">').join("") + "</datalist>" + formFields(F, x), "Enregistrer", async f => {
+      if (missing(f, F)) return false;
+      await run(api("certificat.save", { body: { certificat: Object.assign({ id: x.id || 0, client_id: x.client_id }, readFields(f, F, {})) } }), "Certificat enregistré.");
+      after && after();
+    }, x.id ? '<button type="button" class="btn danger left" data-cdel>Supprimer</button>' : "");
+  const del = $("[data-cdel]", d);
+  if (del) del.onclick = async () => { if (!await confirmBox("Supprimer ce certificat ?")) return; await run(api("certificat.delete", { body: { id: x.id } }), "Certificat supprimé."); d.close(); after && after(); };
+}
+
+/* ---------- Groupes, planning et présences ---------- */
+const JOURS_SEM = [[1, "Lun"], [2, "Mar"], [3, "Mer"], [4, "Jeu"], [5, "Ven"], [6, "Sam"], [7, "Dim"]];
+const GROUPE_FIELDS = () => [
+  { k: "formation", label: "Formation", type: "select", req: true, empty: "Choisir…", options: formationOptions, full: true },
+  { k: "nom", label: "Nom du groupe / promotion", req: true, ph: "ex. Promo janvier 2027 – Casablanca" },
+  { k: "formateur", label: "Formateur / encadrant" },
+  { k: "debut", label: "Date de début", type: "date" }, { k: "fin", label: "Date de fin", type: "date" },
+  { k: "lieu", label: "Lieu", ph: "ex. Casablanca – salle 2" }, { k: "capacite", label: "Nombre de places", type: "number" },
+  { k: "prix", label: "Prix de la formation (DH)", hint: " : proposé comme montant à payer", type: "number" },
+  { k: "notes", label: "Notes", type: "textarea", rows: 2 },
+  { k: "archive", label: "Groupe terminé (archivé)", type: "check", full: true }
+];
+function editGroupe(g, after) {
+  const fields = GROUPE_FIELDS();
+  const sess = S.content.sessions.filter(s => (s.fin || s.date) >= todayStr()).sort((a, b) => a.date.localeCompare(b.date));
+  const form = openModal(g.id ? "Modifier le groupe" : "Nouveau groupe",
+    (!g.id && sess.length ? '<label><span>Préremplir depuis une session du calendrier <span class="hint">(facultatif)</span></span><select id="g-from"><option value="">—</option>' +
+      sess.map((s, i) => '<option value="' + i + '">' + esc(sessionLabel(s)) + "</option>").join("") + "</select></label>" : "") + formFields(fields, g),
+    (g.id ? '<button type="button" class="btn danger left" id="g-del">Supprimer</button>' : "") + '<button type="button" class="btn" data-close>Annuler</button><button type="button" class="btn primary" id="g-save">Enregistrer</button>');
+  if ($("#g-from")) $("#g-from").onchange = e => {
+    const s = sess[+e.target.value]; if (!s) return;
+    const el = form.elements;
+    el.formation.value = s.formation; el.debut.value = s.date; el.fin.value = s.fin || s.date; el.lieu.value = s.ville; el.prix.value = s.prix || "";
+    if (!el.nom.value) el.nom.value = (s.titre || s.formation) + " – " + s.ville + " – " + fmtD(s.date);
+    if (!el.capacite.value && +s.places) el.capacite.value = s.places;
+  };
+  $("#g-save").onclick = async () => {
+    if (missing(form, fields)) return;
+    const o = readFields(form, fields, { id: g.id || 0 });
+    o.capacite = +o.capacite || 0; o.prix = +o.prix || 0; o.archive = !!o.archive;
+    try { const r = await run(api("groupe.save", { body: { groupe: o } }), "Groupe enregistré."); await loadGroupes(true); modal.close(); after ? after(r.id) : route(); } catch { /* */ }
+  };
+  if (g.id) $("#g-del").onclick = async () => {
+    if (!await confirmBox("Supprimer le groupe « " + g.nom + " » ? Ses séances et présences seront supprimées ; les étudiants restent, sans groupe.")) return;
+    await run(api("groupe.delete", { body: { id: g.id } }), "Groupe supprimé."); await loadGroupes(true); modal.close(); location.hash = "#groupes";
+  };
+}
+
+VIEWS.groupes = async view => {
+  const gid = +S.params.get("id");
+  if (gid) return groupeView(view, gid);
+  topActions('<button type="button" class="btn primary" id="g-new">+ <span>Nouveau groupe</span></button>');
+  $("#g-new").onclick = () => editGroupe({}, id => location.hash = "#groupes?id=" + id);
+  let arch = false;
+  view.innerHTML = '<div class="toolbar"><div class="chips" id="g-chips"><button type="button" class="chip" data-a="0" aria-pressed="true">En cours</button><button type="button" class="chip" data-a="1" aria-pressed="false">Archivés</button></div></div><div class="cards" id="g-list"><p class="muted">Chargement…</p></div>';
+  const draw = () => {
+    const list = (GROUPES || []).filter(g => !!+g.archive === arch);
+    $("#g-list").innerHTML = list.length ? list.map(g => {
+      const r = +g.pt ? Math.round(g.pp / g.pt * 100) : null;
+      return '<a class="gcard" href="#groupes?id=' + g.id + '"><h3>' + esc(g.nom) + '</h3><p class="muted">' + esc(g.formation) + "</p>" +
+        '<dl><div><dt>Période</dt><dd>' + (g.debut ? fmtD(g.debut) + (g.fin ? " → " + fmtD(g.fin) : "") : "—") + "</dd></div>" +
+        "<div><dt>Formateur</dt><dd>" + esc(g.formateur || "—") + "</dd></div>" +
+        "<div><dt>Étudiants</dt><dd>" + g.ne + (+g.capacite ? " / " + g.capacite : "") + "</dd></div>" +
+        "<div><dt>Séances</dt><dd>" + g.nsp + " / " + g.ns + (g.prochaine ? '<span class="sub">prochaine : ' + fmtD(g.prochaine) + "</span>" : "") + "</dd></div>" +
+        "<div><dt>Présence</dt><dd>" + (r === null ? "—" : r + " %") + "</dd></div></dl></a>";
+    }).join("") : '<p class="empty">' + (arch ? "Aucun groupe archivé." : "Aucun groupe. Créez votre première promotion avec « Nouveau groupe ».") + "</p>";
+  };
+  $("#g-chips").onclick = e => { const b = e.target.closest("[data-a]"); if (!b) return; arch = b.dataset.a === "1"; $$("#g-chips .chip").forEach(c => c.setAttribute("aria-pressed", c === b)); draw(); };
+  await loadGroupes(true); draw();
+};
+
+async function groupeView(view, gid) {
+  view.innerHTML = '<p class="muted">Chargement…</p>';
+  let D;
+  try { D = await api("groupe", { query: { id: gid } }); } catch (e) { view.innerHTML = '<p class="empty">' + esc(e.message) + "</p>"; return; }
+  const g = D.groupe;
+  $("#page-title").textContent = g.nom;
+  topActions('<a class="btn" href="#groupes">← <span>Groupes</span></a><button type="button" class="btn" id="g-edit">Modifier</button>');
+  $("#g-edit").onclick = () => editGroupe(g, () => route());
+  const reload = () => groupeView(view, gid);
+  const pres = new Map(D.presences.map(p => [p.seance_id + ":" + p.client_id, p.statut]));
+  const today = todayStr();
+  const stats = c => { let np = 0, na = 0; D.seances.forEach(s => { const v = pres.get(s.id + ":" + c.id); if (v === "present" || v === "retard") np++; else if (v === "absent") na++; }); return [np, na]; };
+  const marked = s => D.etudiants.filter(c => pres.has(s.id + ":" + c.id)).length;
+  view.innerHTML =
+    '<div class="card ginfo"><dl>' +
+      "<div><dt>Formation</dt><dd>" + esc(g.formation) + "</dd></div><div><dt>Période</dt><dd>" + (g.debut ? fmtD(g.debut) + (g.fin ? " → " + fmtD(g.fin) : "") : "—") + "</dd></div>" +
+      "<div><dt>Formateur</dt><dd>" + esc(g.formateur || "—") + "</dd></div><div><dt>Lieu</dt><dd>" + esc(g.lieu || "—") + "</dd></div>" +
+      "<div><dt>Étudiants</dt><dd>" + D.etudiants.length + (+g.capacite ? " / " + g.capacite : "") + "</dd></div><div><dt>Prix</dt><dd>" + (+g.prix ? money(g.prix) : "—") + "</dd></div>" +
+    "</dl>" + (g.notes ? '<p class="muted small" style="margin:10px 0 0">' + esc(g.notes) + "</p>" : "") + "</div>" +
+    '<div class="card"><div class="card-head"><h2>Étudiants (' + D.etudiants.length + ')</h2><button type="button" class="btn sm primary" id="g-add">+ Ajouter des étudiants</button></div>' +
+      (D.etudiants.length ? '<div class="table-wrap flat"><table><thead><tr><th>Étudiant</th><th>Paiement</th><th class="num">Présences</th><th class="num">Absences</th><th>Taux</th><th></th></tr></thead><tbody>' +
+        D.etudiants.map(c => { const [np, na] = stats(c); return '<tr data-id="' + c.id + '"><td><div class="who-cell">' + avatar(c) + "<div><b>" + esc(c.nom) + '</b><span class="sub">' + esc(c.tel) + "</span></div></div></td><td>" + payPill(c) +
+          (c.reste ? '<span class="sub">reste ' + money(c.reste) + "</span>" : "") + '</td><td class="num">' + np + '</td><td class="num">' + na + "</td><td>" + ratePill(np, na) +
+          '</td><td class="acts"><button type="button" class="ico" data-out="' + c.id + '" title="Retirer du groupe" aria-label="Retirer du groupe">✕</button></td></tr>'; }).join("") + "</tbody></table></div>"
+        : '<p class="empty">Aucun étudiant dans ce groupe.</p>') + "</div>" +
+    '<div class="card"><div class="card-head"><h2>Planning et présences (' + D.seances.length + ' séances)</h2><div class="top-actions"><button type="button" class="btn sm" id="s-gen">Générer des séances</button><button type="button" class="btn sm primary" id="s-add">+ Séance</button></div></div>' +
+      (D.seances.length ? '<div class="table-wrap flat grid-pres"><table><thead><tr><th>Séance</th><th>Horaire</th><th>Sujet</th><th>Appel</th><th></th></tr></thead><tbody>' +
+        D.seances.map(s => { const m = marked(s), n = D.etudiants.length;
+          return '<tr class="' + (s.date < today ? "" : "future") + (s.date === today ? " today" : "") + '"><td><b>' + fmtD(s.date) + "</b>" + (s.date === today ? ' <span class="pill st-inscrit">Aujourd’hui</span>' : "") + "</td><td>" + esc(s.debut || "") + (s.fin ? "–" + esc(s.fin) : "") +
+            "</td><td>" + esc(s.sujet || "") + "</td><td>" + (n ? (m === n ? '<span class="pill st-inscrit">Fait</span>' : m ? '<span class="pill st-nouveau">' + m + "/" + n + "</span>" : s.date <= today ? '<span class="pill st-perdu">À faire</span>' : '<span class="muted small">À venir</span>') : "") +
+            '</td><td class="acts"><button type="button" class="btn sm primary" data-appel="' + s.id + '"' + (n ? "" : " disabled") + '>Faire l’appel</button><button type="button" class="ico" data-sedit="' + s.id + '" title="Modifier" aria-label="Modifier la séance">✎</button><button type="button" class="ico" data-sdel="' + s.id + '" title="Supprimer" aria-label="Supprimer la séance">✕</button></td></tr>'; }).join("") + "</tbody></table></div>"
+        : '<p class="empty">Aucune séance. Ajoutez-les une par une ou générez-les (ex. tous les lundis et mercredis).</p>') + "</div>" +
+    (D.seances.length && D.etudiants.length ? '<div class="card"><h2>Tableau des présences</h2><div class="table-wrap flat"><table class="pres-grid"><thead><tr><th>Étudiant</th>' +
+      D.seances.map(s => '<th title="' + esc(s.sujet || "") + '">' + esc(fmtD(s.date).replace(/ \d{4}$/, "")) + "</th>").join("") + '<th class="num">Taux</th></tr></thead><tbody>' +
+      D.etudiants.map(c => { const [np, na] = stats(c); return "<tr><td><b>" + esc(c.nom) + "</b></td>" + D.seances.map(s => { const v = pres.get(s.id + ":" + c.id);
+        return "<td>" + (v ? '<span class="pres ' + PRES[v][1] + '" title="' + PRES[v][0] + '">' + PRES[v][2] + "</span>" : '<span class="muted">·</span>') + "</td>"; }).join("") + '<td class="num">' + ratePill(np, na) + "</td></tr>"; }).join("") +
+      "</tbody></table></div></div>" : "");
+  // Étudiants
+  $("#g-add").onclick = () => addEtudiants(g, D.etudiants, reload);
+  $$("[data-out]", view).forEach(b => b.onclick = async e => {
+    e.stopPropagation();
+    if (!await confirmBox("Retirer cet étudiant du groupe ? Ses présences déjà notées sont conservées.", "Retirer")) return;
+    await run(api("groupe.etudiants", { body: { groupe_id: gid, ids: [+b.dataset.out], retirer: true } }), "Étudiant retiré."); reload();
+  });
+  $$("tr[data-id]", view).forEach(tr => tr.onclick = e => { if (!e.target.closest(".acts")) openClient(+tr.dataset.id, reload); });
+  // Séances
+  const editSeance = s => {
+    const F = [{ k: "date", label: "Date", type: "date", req: true }, { k: "sujet", label: "Sujet / contenu" }, { k: "debut", label: "Début", type: "time" }, { k: "fin", label: "Fin", type: "time" }];
+    subModal(s.id ? "Modifier la séance" : "Nouvelle séance", formFields(F, s), "Enregistrer", async f => {
+      if (missing(f, F)) return false;
+      await run(api("seance.save", { body: { seance: Object.assign({ id: s.id || 0, groupe_id: gid }, readFields(f, F, {})) } }), "Séance enregistrée."); reload();
+    });
+  };
+  $("#s-add").onclick = () => editSeance({ date: today });
+  $("#s-gen").onclick = () => {
+    subModal("Générer des séances",
+      '<p class="muted small" style="margin:0">Crée une séance pour chaque jour coché entre les deux dates (les dates déjà planifiées sont ignorées).</p>' +
+      '<div class="fields"><label><span>Du</span><input type="date" name="du" value="' + esc(g.debut || today) + '" required></label><label><span>Au</span><input type="date" name="au" value="' + esc(g.fin || "") + '" required></label>' +
+      '<div class="full"><span class="lbl">Jours</span><div class="days">' + JOURS_SEM.map(([n, l]) => '<label class="check"><input type="checkbox" name="j" value="' + n + '"> ' + l + "</label>").join("") + "</div></div>" +
+      '<label><span>Début</span><input type="time" name="debut"></label><label><span>Fin</span><input type="time" name="fin"></label><label class="full"><span>Sujet (facultatif)</span><input name="sujet"></label></div>',
+      "Générer", async f => {
+        const jours = $$('input[name="j"]:checked', f).map(x => +x.value);
+        const r = await run(api("seances.generer", { body: { groupe_id: gid, du: f.elements.du.value, au: f.elements.au.value, jours, debut: f.elements.debut.value, fin: f.elements.fin.value, sujet: f.elements.sujet.value } }));
+        toast(r.n + " séance" + (r.n > 1 ? "s" : "") + " ajoutée" + (r.n > 1 ? "s" : "") + "."); reload();
+      });
+  };
+  $$("[data-sedit]", view).forEach(b => b.onclick = () => editSeance(D.seances.find(s => s.id === +b.dataset.sedit)));
+  $$("[data-sdel]", view).forEach(b => b.onclick = async () => {
+    if (!await confirmBox("Supprimer cette séance et les présences notées ?")) return;
+    await run(api("seance.delete", { body: { id: +b.dataset.sdel } }), "Séance supprimée."); reload();
+  });
+  const appel = sid => {
+    const s = D.seances.find(x => x.id === sid); if (!s) return;
+    const marks = {};
+    D.etudiants.forEach(c => marks[c.id] = pres.get(sid + ":" + c.id) || "");
+    const row = c => '<li data-c="' + c.id + '"><span class="who-cell">' + avatar(c) + "<b>" + esc(c.nom) + '</b></span><span class="seg">' +
+      Object.entries(PRES).map(([k, [l, cls]]) => '<button type="button" class="' + cls + '" data-v="' + k + '" aria-pressed="' + (marks[c.id] === k) + '">' + l + "</button>").join("") + "</span></li>";
+    const { d } = subModal("Appel du " + fmtD(s.date) + (s.debut ? " · " + s.debut : ""),
+      '<p style="margin:0"><button type="button" class="btn sm" data-all>Tout le monde présent</button></p><ul class="appel">' + D.etudiants.map(row).join("") + "</ul>",
+      "Enregistrer l’appel", async () => { await run(api("presences.save", { body: { seance_id: sid, marks } }), "Appel enregistré."); reload(); });
+    d.style.width = "min(640px, calc(100% - 24px))";
+    $(".appel", d).onclick = e => { const b = e.target.closest("[data-v]"); if (!b) return; const li = b.closest("[data-c]"); const id = +li.dataset.c;
+      marks[id] = marks[id] === b.dataset.v ? "" : b.dataset.v; $$("[data-v]", li).forEach(x => x.setAttribute("aria-pressed", marks[id] === x.dataset.v)); };
+    $("[data-all]", d).onclick = () => { D.etudiants.forEach(c => { marks[c.id] = "present"; }); $$(".appel [data-v]", d).forEach(x => x.setAttribute("aria-pressed", x.dataset.v === "present")); };
+  };
+  $$("[data-appel]", view).forEach(b => b.onclick = () => appel(+b.dataset.appel));
+  if (+S.params.get("appel")) { const sid = +S.params.get("appel"); history.replaceState(null, "", "#groupes?id=" + gid); appel(sid); }
+}
+async function addEtudiants(g, current, after) {
+  const r = await run(api("clients", { query: { statut: "" } }));
+  const inG = new Set(current.map(c => c.id));
+  const cands = r.clients.filter(c => !inG.has(c.id) && !["refuse", "perdu"].includes(c.statut))
+    .sort((a, b) => (b.formation === g.formation) - (a.formation === g.formation) || (a.groupe_id ? 1 : 0) - (b.groupe_id ? 1 : 0) || a.nom.localeCompare(b.nom, "fr"));
+  const { d } = subModal("Ajouter des étudiants à « " + g.nom + " »",
+    '<input type="search" class="search" id="ae-q" placeholder="Rechercher…" style="max-width:none">' +
+    '<p class="muted small" style="margin:0">Les candidats de la formation « ' + esc(g.formation) + ' » sont en tête. Une préinscription ajoutée au groupe devient « Inscrit ».</p>' +
+    '<ul class="pick" id="ae-list">' + (cands.length ? cands.map(c => '<li data-s="' + esc(norm(c.nom + " " + c.tel + " " + c.formation)) + '"><label class="check"><input type="checkbox" value="' + c.id + '"> <span><b>' + esc(c.nom || c.tel) + "</b> " +
+      stPill(c.statut) + '<span class="sub">' + esc(c.formation || "—") + (c.gnom ? " · actuellement dans " + esc(c.gnom) : "") + "</span></span></label></li>").join("") : '<li class="empty">Aucun candidat disponible.</li>') + "</ul>",
+    "Ajouter au groupe", async f => {
+      const ids = $$("#ae-list input:checked", f).map(x => +x.value);
+      if (!ids.length) { toast("Cochez au moins un étudiant.", true); return false; }
+      await run(api("groupe.etudiants", { body: { groupe_id: g.id, ids } }), ids.length + " étudiant" + (ids.length > 1 ? "s ajoutés." : " ajouté.")); after();
+    });
+  $("#ae-q", d).oninput = e => { const v = norm(e.target.value); $$("#ae-list li[data-s]", d).forEach(li => li.hidden = v && !li.dataset.s.includes(v)); };
+}
+
+/* ---------- Paiements ---------- */
+VIEWS.paiements = async view => {
+  let tab = S.params.get("tab") || "encaissements", mois = "";
+  topActions('<button type="button" class="btn primary" id="pay-new">+ <span>Enregistrer un paiement</span></button>');
+  view.innerHTML = '<div class="toolbar"><div class="chips" id="pay-tabs"><button type="button" class="chip" data-t="encaissements">Encaissements</button><button type="button" class="chip" data-t="soldes">Soldes à encaisser</button></div>' +
+    '<select class="fsel" id="pay-m"><option value="">Tous les mois</option></select></div><div id="pay-kpi" class="kpis"></div><div id="pay-body"><p class="muted">Chargement…</p></div>';
+  let R;
+  async function load() {
+    R = await api("paiements", { query: { mois } });
+    const sel = $("#pay-m");
+    if (sel.options.length === 1) R.parMois.forEach(m => sel.insertAdjacentHTML("beforeend", '<option value="' + m.m + '">' + esc(new Date(m.m + "-01T12:00").toLocaleDateString("fr-FR", { month: "long", year: "numeric" })) + " · " + money(m.total) + "</option>"));
+    draw();
+  }
+  function draw() {
+    $$("#pay-tabs .chip").forEach(c => c.setAttribute("aria-pressed", c.dataset.t === tab));
+    $("#pay-m").hidden = tab !== "encaissements";
+    const tot = R.paiements.reduce((n, p) => n + +p.montant, 0), du = R.soldes.reduce((n, c) => n + (c.montant - c.paye), 0);
+    $("#pay-kpi").innerHTML = '<div class="kpi"><b>' + money(tot) + "</b><span>" + (mois ? "encaissé sur le mois" : "encaissé au total") + "</span></div>" +
+      '<div class="kpi"><b>' + R.paiements.length + "</b><span>paiements</span></div>" +
+      '<div class="kpi"><b>' + money(du) + "</b><span>reste à encaisser (" + R.soldes.length + " étudiant" + (R.soldes.length > 1 ? "s" : "") + ")</span></div>";
+    $("#pay-body").innerHTML = tab === "encaissements"
+      ? (R.paiements.length ? '<div class="table-wrap"><table><thead><tr><th>Date</th><th>Étudiant</th><th>Formation</th><th class="num">Montant</th><th>Mode</th><th>Note</th></tr></thead><tbody>' +
+        R.paiements.map(p => '<tr data-id="' + p.client_id + '"><td>' + fmtD(p.date) + "</td><td><b>" + esc(p.nom) + '</b><span class="sub">' + esc(p.tel) + "</span></td><td>" + esc(p.formation) + '</td><td class="num"><b>' + money(p.montant) + "</b></td><td>" + esc(p.mode) + "</td><td>" + esc(p.note) + "</td></tr>").join("") + "</tbody></table></div>"
+        : '<p class="empty">Aucun paiement' + (mois ? " ce mois-ci" : "") + ".</p>")
+      : (R.soldes.length ? '<div class="table-wrap"><table><thead><tr><th>Étudiant</th><th>Formation · groupe</th><th class="num">Total</th><th class="num">Payé</th><th class="num">Reste</th><th></th></tr></thead><tbody>' +
+        R.soldes.map(c => '<tr data-id="' + c.id + '"><td><b>' + esc(c.nom) + '</b><span class="sub">' + esc(c.tel) + "</span></td><td>" + esc(c.formation) + '<span class="sub">' + esc(c.gnom || "") + '</span></td><td class="num">' + money(c.montant) +
+          '</td><td class="num">' + money(c.paye) + '</td><td class="num"><b>' + money(c.montant - c.paye) + '</b></td><td class="acts">' + (c.tel ? '<a class="btn sm wa" target="_blank" rel="noopener" href="' +
+          esc(waHref(c.tel, "Bonjour " + c.nom.split(" ")[0] + ", petit rappel concernant le solde de votre formation " + c.formation + " : il reste " + (c.montant - c.paye) + " DH à régler. Merci !")) + '">Relancer</a>' : "") + "</td></tr>").join("") + "</tbody></table></div>"
+        : '<p class="empty">Aucun solde en attente. 🎉</p>');
+  }
+  $("#pay-tabs").onclick = e => { const b = e.target.closest("[data-t]"); if (b) { tab = b.dataset.t; draw(); } };
+  $("#pay-m").onchange = e => { mois = e.target.value; load(); };
+  $("#pay-body").onclick = e => { if (e.target.closest(".acts")) return; const tr = e.target.closest("tr[data-id]"); if (tr) { S.openTab = "pay"; openClient(+tr.dataset.id, load); } };
+  $("#pay-new").onclick = async () => {
+    const r = await run(api("clients", { query: { statut: "inscrits" } }));
+    if (!r.clients.length) return toast("Aucun étudiant inscrit pour l’instant.", true);
+    subModal("Enregistrer un paiement",
+      '<div class="fields"><label class="full"><span>Étudiant</span><select name="c" required>' + r.clients.sort((a, b) => a.nom.localeCompare(b.nom, "fr")).map(c => '<option value="' + c.id + '" data-r="' + c.reste + '">' + esc(c.nom) + " · " + esc(c.formation || "") + (c.reste ? " · reste " + money(c.reste) : "") + "</option>").join("") + "</select></label>" +
+      '<label><span>Date</span><input type="date" name="date" value="' + todayStr() + '"></label><label><span>Montant (DH)</span><input type="number" min="1" name="mt" required></label>' +
+      '<label><span>Mode</span><select name="mode">' + MODES.map(m => "<option>" + m + "</option>").join("") + '</select></label><label><span>Note</span><input name="note"></label></div>',
+      "Enregistrer", async f => {
+        await run(api("paiement.add", { body: { client_id: +f.elements.c.value, date: f.elements.date.value, montant: +f.elements.mt.value, mode: f.elements.mode.value, note: f.elements.note.value } }), "Paiement enregistré.");
+        load();
+      });
+    const f = $("dialog:last-of-type form");
+    const fill = () => { const o = f.elements.c.selectedOptions[0]; if (o && +o.dataset.r) f.elements.mt.value = o.dataset.r; };
+    f.elements.c.onchange = fill; fill();
+  };
+  load().catch(e => toast(e.message, true));
+};
+
+/* ---------- Attestations et certificats ---------- */
+VIEWS.certificats = async view => {
+  let st = "attente";
+  view.innerHTML = '<div class="toolbar"><div class="chips" id="ce-tabs"><button type="button" class="chip" data-s="attente" aria-pressed="true">En attente</button><button type="button" class="chip" data-s="delivre" aria-pressed="false">Délivrés</button><button type="button" class="chip" data-s="" aria-pressed="false">Tous</button></div></div>' +
+    '<div id="ce-sans"></div><div class="table-wrap"><table><thead><tr><th>Étudiant</th><th>Type</th><th>Statut</th><th>Délivré le</th><th>Remis le</th><th></th></tr></thead><tbody id="ce-body"><tr><td colspan="6" class="empty">Chargement…</td></tr></tbody></table></div>';
+  let R;
+  async function load() {
+    R = await api("certificats", { query: { statut: st } });
+    $("#ce-sans").innerHTML = R.sans.length ? '<div class="card"><div class="card-head"><h2>Formation terminée, certificat à établir (' + R.sans.length + ")</h2></div><ul class=\"bars\">" +
+      R.sans.map(c => "<li><span><b>" + esc(c.nom) + '</b> <span class="muted">· ' + esc(c.formation) + (c.gnom ? " · " + esc(c.gnom) : "") + '</span></span><button type="button" class="btn sm primary" data-mk="' + c.id + '">Créer le certificat</button></li>').join("") + "</ul></div>" : "";
+    $("#ce-body").innerHTML = R.certificats.length ? R.certificats.map(x => '<tr data-x="' + x.id + '"><td><b>' + esc(x.nom) + '</b><span class="sub">' + esc(x.formation) + (x.gnom ? " · " + esc(x.gnom) : "") + "</span></td><td>" + esc(x.type) +
+      "</td><td>" + (x.statut === "delivre" ? '<span class="pill st-inscrit">Délivré</span>' : '<span class="pill st-nouveau">En attente</span>') + "</td><td>" + (fmtD(x.date_delivrance) || "—") + "</td><td>" + (fmtD(x.date_remise) || "—") + '</td><td class="acts">' +
+      (x.statut !== "delivre" ? '<button type="button" class="btn sm primary" data-deliv="' + x.id + '">Marquer délivré</button>' : !x.date_remise ? '<button type="button" class="btn sm" data-remis="' + x.id + '">Marquer remis</button>' : "") + "</td></tr>").join("")
+      : '<tr><td colspan="6" class="empty">Aucun certificat' + (st === "attente" ? " en attente." : ".") + "</td></tr>";
+  }
+  $("#ce-tabs").onclick = e => { const b = e.target.closest("[data-s]"); if (!b) return; st = b.dataset.s; $$("#ce-tabs .chip").forEach(c => c.setAttribute("aria-pressed", c === b)); load(); };
+  view.onclick = async e => {
+    const mk = e.target.closest("[data-mk]"), dl = e.target.closest("[data-deliv]"), rm = e.target.closest("[data-remis]");
+    if (mk) return editCertificat({ client_id: +mk.dataset.mk, type: CERT_TYPES[1], statut: "attente" }, load);
+    const x = R && R.certificats.find(c => c.id === +((dl || rm || {}).dataset || {})[dl ? "deliv" : "remis"]);
+    if (x && (dl || rm)) {
+      const o = Object.assign({}, x, dl ? { statut: "delivre", date_delivrance: x.date_delivrance || todayStr() } : { date_remise: todayStr() });
+      await run(api("certificat.save", { body: { certificat: o } }), dl ? "Certificat délivré." : "Remise enregistrée."); return load();
+    }
+    const tr = e.target.closest("tr[data-x]");
+    if (tr && !e.target.closest(".acts")) editCertificat(R.certificats.find(c => c.id === +tr.dataset.x), load);
+  };
+  load().catch(e => toast(e.message, true));
+};
 
 /* ---------- Éditeur de liste générique (formations, sessions, vidéos, avis, articles) ---------- */
 function listEditor(view, cfg) {
@@ -722,6 +1158,7 @@ VIEWS.reglages = view => {
     { k: "founderDeadline", label: "Fin de l’offre membre fondateur", type: "datetime" },
     { k: "founderSeats", label: "Places membre fondateur", type: "number" },
     { k: "stagiaires", label: "Chiffre « stagiaires formés »", type: "number" },
+    { k: "tiktokPixel", label: "TikTok Pixel ID", hint: " (Gestionnaire d’événements TikTok, ex. CXXXXXXXXXXXXXXX)", ph: "laisser vide si pas de pub TikTok" },
     { k: "centreNom", label: "Nom du centre (carte)" },
     { k: "centreMaps", label: "Lien Google Maps (bouton Itinéraire)", full: true },
     { k: "centreEmbed", label: "Adresse de la carte intégrée", hint: " (laissez vide : calculée depuis le nom)", full: true },
@@ -732,7 +1169,9 @@ VIEWS.reglages = view => {
     '<form class="card" id="pw-form" novalidate><h2>Mot de passe de l’admin</h2><div class="fields">' +
     '<label>Mot de passe actuel<input type="password" name="old" autocomplete="current-password" required></label>' +
     '<label>Nouveau mot de passe <span class="hint">(10 caractères minimum)</span><input type="password" name="new" autocomplete="new-password" minlength="10" required></label></div>' +
-    '<p style="margin:16px 0 0"><button type="submit" class="btn">Changer le mot de passe</button></p></form>';
+    '<p style="margin:16px 0 0"><button type="submit" class="btn">Changer le mot de passe</button></p></form>' +
+    '<div class="card" id="gs-card"><h2>Google Sheets</h2><p class="muted">Chargement…</p></div>';
+  sheetsCard();
   $("#set-form").onsubmit = async e => {
     e.preventDefault();
     const f = e.target; if (missing(f, F)) return;
@@ -740,6 +1179,7 @@ VIEWS.reglages = view => {
     if (!/^\d{11,15}$/.test(o.whatsapp || "")) return toast("Numéro WhatsApp : chiffres uniquement, avec l’indicatif (ex. 212635418538).", true);
     const next = Object.assign({}, s, {
       whatsapp: o.whatsapp, email: o.email || "", phones: o.phones || [], villes: o.villes || [],
+      tiktokPixel: (o.tiktokPixel || "").replace(/[^A-Za-z0-9]/g, ""),
       founderDeadline: o.founderDeadline || s.founderDeadline, founderSeats: +o.founderSeats || 0, stagiaires: +o.stagiaires || 0,
       centre: { nom: o.centreNom || "", maps: o.centreMaps || "", embed: o.centreEmbed || (o.centreNom ? "https://www.google.com/maps?q=" + encodeURIComponent(o.centreNom) + "&output=embed" : "") },
       categories: (s.categories || []).map(c => ({ id: c.id, title: o["cat_" + c.id] || c.title, note: o["catn_" + c.id] || "" }))
@@ -753,6 +1193,60 @@ VIEWS.reglages = view => {
     try { await run(api("password", { body: { old: f.elements.old.value, new: f.elements.new.value } }), "Mot de passe changé."); f.reset(); } catch { /* */ }
   };
 };
+
+/* Google Sheets : un Apps Script reçoit les tableaux (étudiants, paiements, présences, certificats, groupes) */
+const appsScript = token => `// Gysma Santé → Google Sheets. Collez ce code dans Extensions > Apps Script, puis Déployer > Nouveau déploiement > Application Web.
+const TOKEN = "${token}";
+function doPost(e) {
+  const lock = LockService.getScriptLock();
+  lock.waitLock(20000);
+  try {
+    const data = JSON.parse(e.postData.contents);
+    if (data.token !== TOKEN) return reply({ ok: false, error: "Jeton invalide" });
+    const ss = SpreadsheetApp.getActiveSpreadsheet();
+    Object.keys(data.sheets).forEach(function (name) {
+      const rows = data.sheets[name];
+      const sh = ss.getSheetByName(name) || ss.insertSheet(name);
+      sh.clearContents();
+      if (!rows.length) return;
+      const w = Math.max.apply(null, rows.map(function (r) { return r.length; }));
+      const values = rows.map(function (r) {
+        const x = r.map(function (v) { return typeof v === "string" && /^[=+\\-@]/.test(v) ? "'" + v : v; });
+        while (x.length < w) x.push("");
+        return x;
+      });
+      sh.getRange(1, 1, values.length, w).setValues(values);
+      sh.getRange(1, 1, 1, w).setFontWeight("bold").setBackground("#E2ECE4");
+      sh.setFrozenRows(1);
+    });
+    return reply({ ok: true });
+  } catch (err) {
+    return reply({ ok: false, error: String(err) });
+  } finally {
+    lock.releaseLock();
+  }
+}
+function reply(o) { return ContentService.createTextOutput(JSON.stringify(o)).setMimeType(ContentService.MimeType.JSON); }
+`;
+async function sheetsCard() {
+  const box = $("#gs-card"); if (!box) return;
+  let I; try { I = await api("integrations"); } catch (e) { box.innerHTML = "<h2>Google Sheets</h2><p class=\"err\">" + esc(e.message) + "</p>"; return; }
+  const last = I.sheetsLast;
+  box.innerHTML = '<h2>Google Sheets</h2><p class="muted" style="margin-top:0">Les onglets <b>Étudiants, Paiements, Présences, Certificats et Groupes</b> d’un Google Sheets sont mis à jour automatiquement après chaque inscription, paiement, appel ou certificat.</p>' +
+    '<ol class="steps-list"><li>Créez un Google Sheets vide, puis menu <b>Extensions › Apps Script</b>.</li>' +
+    '<li>Effacez le code présent et collez le script : <button type="button" class="btn sm" id="gs-copy"' + (I.sheetsToken ? "" : " disabled") + '>Copier le script</button>' + (I.sheetsToken ? "" : ' <span class="muted small">(enregistrez d’abord une fois cette section pour créer le jeton secret)</span>') + "</li>" +
+    '<li><b>Déployer › Nouveau déploiement</b>, type <b>Application Web</b>, « Exécuter en tant que : moi », « Qui a accès : Tout le monde ». Autorisez l’accès.</li>' +
+    "<li>Copiez l’URL de l’application Web (elle finit par <code>/exec</code>) et collez-la ci-dessous.</li></ol>" +
+    '<form id="gs-form" class="fields" novalidate><label class="full"><span>URL de l’application Web Apps Script</span><input name="url" value="' + esc(I.sheetsUrl) + '" placeholder="https://script.google.com/macros/s/…/exec"></label></form>' +
+    '<p style="margin:14px 0 0;display:flex;gap:8px;flex-wrap:wrap"><button type="button" class="btn primary" id="gs-save">Enregistrer</button><button type="button" class="btn" id="gs-sync"' + (I.sheetsUrl ? "" : " disabled") + ">Synchroniser maintenant</button></p>" +
+    (last ? '<p class="small ' + (last.ok ? "muted" : "err") + '" style="margin:10px 0 0">Dernière synchronisation : ' + fmtTs(last.ts) + " · " + (last.ok ? "réussie ✓" : "échec : " + esc(last.error)) + "</p>" : "");
+  $("#gs-save").onclick = async () => { try { await run(api("integrations.save", { body: { sheetsUrl: $("#gs-form").elements.url.value.trim() } }), "Enregistré."); sheetsCard(); } catch { /* */ } };
+  $("#gs-sync").onclick = async () => { const b = $("#gs-sync"); b.disabled = true; b.textContent = "Synchronisation…"; try { await run(api("sheets.sync", { body: {} }), "Google Sheets à jour."); } catch { /* */ } sheetsCard(); };
+  if (I.sheetsToken) $("#gs-copy").onclick = async () => {
+    try { await navigator.clipboard.writeText(appsScript(I.sheetsToken)); toast("Script copié : collez-le dans Apps Script."); }
+    catch { subModal("Script Apps Script", '<textarea rows="16" readonly style="font:12px/1.4 ui-monospace,monospace">' + esc(appsScript(I.sheetsToken)) + "</textarea>", "Fermer", () => {}); }
+  };
+}
 
 /* ---------- Démarrage ---------- */
 api("me").then(r => { if (r.admin) { CSRF = r.csrf; start(); } else showLogin(); }).catch(() => {

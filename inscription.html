@@ -1,0 +1,165 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Inscription en ligne | Gysma Santé</title>
+<meta name="description" content="Inscrivez-vous en ligne à une formation Gysma Santé, Institut Ibn Sina ou École de Santé Larmen : un conseiller vous confirme votre place.">
+<meta name="theme-color" content="#17573F">
+<link rel="icon" type="image/png" href="assets/img/favicon.png">
+<meta property="og:type" content="website">
+<meta property="og:locale" content="fr_MA">
+<meta property="og:site_name" content="Gysma Santé">
+<meta property="og:title" content="Inscription en ligne | Gysma Santé">
+<meta property="og:description" content="Inscrivez-vous en ligne à une formation Gysma Santé, Institut Ibn Sina ou École de Santé Larmen : un conseiller vous confirme votre place.">
+<meta property="og:image" content="https://gysma-sante.mygympro.club/assets/img/logo-gysma.jpg">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,700;12..96,800&family=Figtree:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="assets/css/style.css?v=dev">
+<!-- Meta Pixel Code -->
+<script>
+!function(f,b,e,v,n,t,s)
+{if(f.fbq)return;n=f.fbq=function(){n.callMethod?
+n.callMethod.apply(n,arguments):n.queue.push(arguments)};
+if(!f._fbq)f._fbq=n;n.push=n;n.loaded=!0;n.version='2.0';
+n.queue=[];t=b.createElement(e);t.async=!0;
+t.src=v;s=b.getElementsByTagName(e)[0];
+s.parentNode.insertBefore(t,s)}(window, document,'script',
+'https://connect.facebook.net/en_US/fbevents.js');
+fbq('init', '2175856236359959');
+fbq('track', 'PageView');
+</script>
+<noscript><img height="1" width="1" style="display:none"
+src="https://www.facebook.com/tr?id=2175856236359959&ev=PageView&noscript=1"
+/></noscript>
+<!-- End Meta Pixel Code -->
+</head>
+<body data-page="inscription">
+<a class="skip" href="#contenu">Aller au contenu</a>
+
+<header class="top">
+  <div class="wrap">
+    <a class="brand" href="index.html" aria-label="Gysma Santé, accueil">
+      <span class="seals" aria-hidden="true">
+        <span class="seal"><img src="assets/img/logo-ibn-sina.jpg" alt=""></span>
+        <span class="seal dark"><img src="assets/img/logo-gysma.jpg" alt=""></span>
+        <span class="seal"><img src="assets/img/logo-larmen.jpg" alt=""></span>
+      </span>
+      <span class="name">Gysma Santé</span>
+    </a>
+    <nav id="nav" aria-label="Navigation principale">
+      <a href="calendrier.html">Calendrier</a>
+      <a href="index.html#formations">Formations</a>
+      <a href="actualites.html">Actualités</a>
+      <a href="ressources.html">Ressources</a>
+      <a href="espace-membre.html" class="nav-member">Espace membre</a>
+    </nav>
+    <a class="btn btn-wa" data-wa href="#">
+      <svg class="wa-ico" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-wa"/></svg><span>Nous écrire</span>
+    </a>
+    <button class="menu-btn" id="menu-btn" type="button" aria-expanded="false" aria-controls="nav" aria-label="Menu"><span></span></button>
+  </div>
+</header>
+
+<main id="contenu">
+  <section class="page-hero">
+    <div class="wrap">
+      <nav class="crumbs" aria-label="Fil d’Ariane"><a href="index.html">Accueil</a><span>/</span><a href="index.html#formations">Formations</a><span>/</span><span>Inscription</span></nav>
+      <p class="kicker">Inscription en ligne</p>
+      <h1 id="ins-title">Je m’inscris à une formation</h1>
+      <p class="lede">Remplissez le formulaire : votre demande est enregistrée immédiatement et un conseiller vous contacte pour confirmer votre place, le groupe et les modalités de paiement.</p>
+    </div>
+  </section>
+  <section class="ins-sec">
+    <div class="wrap ins-grid">
+      <form class="card-form ins-form" id="ins-form" novalidate>
+        <fieldset><legend>1. Votre formation</legend>
+          <div class="ins-fields">
+            <label class="full">Formation *<select name="formation" id="i-formation" required><option value="">Choisir une formation</option></select></label>
+            <label class="full">Session souhaitée<select name="session" id="i-session"><option value="">Pas de préférence : proposez-moi une date</option></select></label>
+          </div>
+        </fieldset>
+        <fieldset><legend>2. Vos informations</legend>
+          <div class="ins-fields">
+            <label class="full">Nom et prénom *<input name="nom" autocomplete="name" required></label>
+            <label>Téléphone (WhatsApp) *<input name="tel" type="tel" inputmode="tel" autocomplete="tel" placeholder="06 12 34 56 78" required></label>
+            <label>E-mail<input name="email" type="email" autocomplete="email" placeholder="vous@exemple.com"></label>
+            <label>Date de naissance<input name="naissance" type="date" autocomplete="bday"></label>
+            <label>Sexe<select name="sexe"><option value="">—</option><option value="F">Femme</option><option value="H">Homme</option></select></label>
+            <label>N° de CIN<input name="cin" autocomplete="off" placeholder="ex. AB123456"></label>
+            <label>Nationalité<input name="nationalite" value="Marocaine"></label>
+            <label>Ville *<input name="ville" list="i-villes" autocomplete="address-level2" required></label>
+            <label>Adresse<input name="adresse" autocomplete="street-address"></label>
+            <label>Niveau d’études<select name="niveau"><option value="">—</option><option>Sans diplôme</option><option>Niveau collège</option><option>Niveau lycée</option><option>Baccalauréat</option><option>Bac +2</option><option>Licence (Bac +3)</option><option>Master (Bac +5)</option><option>Doctorat</option></select></label>
+            <label>Profession / situation<input name="profil" placeholder="ex. étudiante, infirmier, esthéticienne…"></label>
+            <datalist id="i-villes"></datalist>
+          </div>
+        </fieldset>
+        <fieldset><legend>3. Votre photo <span class="opt">(facultatif)</span></legend>
+          <div class="ins-photo">
+            <span class="ph-prev" id="i-prev" aria-hidden="true"></span>
+            <div>
+              <label class="btn btn-ghost">Choisir une photo<input type="file" name="photo" id="i-photo" accept="image/jpeg,image/png,image/webp" hidden></label>
+              <p class="hint">Photo d’identité récente, de face : elle sert à votre badge et à votre certificat. JPG ou PNG.</p>
+            </div>
+          </div>
+        </fieldset>
+        <fieldset><legend>4. Pour finir</legend>
+          <div class="ins-fields">
+            <label>Comment nous avez-vous connus ?<select name="connu"><option value="">—</option><option>Facebook</option><option>Instagram</option><option>TikTok</option><option>Google</option><option>WhatsApp</option><option>Bouche-à-oreille</option><option>Ancien stagiaire</option><option>Autre</option></select></label>
+            <label class="full">Message (facultatif)<textarea name="message" rows="3" placeholder="Une question, une contrainte d’horaires…"></textarea></label>
+            <label class="check full"><input type="checkbox" name="accord" value="1" required><span>J’accepte que Gysma Santé enregistre ces informations pour traiter mon inscription et me recontacter (loi 09-08). *</span></label>
+            <input type="text" name="site" tabindex="-1" autocomplete="off" class="hp" aria-hidden="true">
+          </div>
+        </fieldset>
+        <p class="err" id="i-err" role="alert" hidden></p>
+        <button class="btn btn-lime block" type="submit" id="i-submit">Envoyer ma demande d’inscription</button>
+        <p class="hint">* champs obligatoires. Aucun paiement en ligne : un conseiller vous explique les modalités.</p>
+      </form>
+      <div class="card-form ins-done" id="ins-done" hidden tabindex="-1">
+        <p class="kicker">Demande reçue ✓</p>
+        <h2>Merci <span id="d-prenom"></span> !</h2>
+        <p>Votre demande d’inscription à <b id="d-formation"></b> est bien enregistrée (référence <b id="d-ref"></b>). Un conseiller vous contacte très vite pour confirmer votre place.</p>
+        <p>Pour aller plus vite, envoyez-nous la confirmation sur WhatsApp :</p>
+        <a class="btn btn-wa block" id="d-wa" target="_blank" rel="noopener" href="#"><svg class="wa-ico" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-wa"/></svg>Confirmer sur WhatsApp</a>
+        <a class="link-arrow" href="calendrier.html">Voir le calendrier des formations</a>
+      </div>
+      <aside class="ins-side">
+        <div class="side-card" id="ins-recap"></div>
+        <ol class="ins-steps">
+          <li><b>Vous envoyez ce formulaire</b><span>Votre préinscription est enregistrée.</span></li>
+          <li><b>Un conseiller vous appelle</b><span>Il confirme votre place, le groupe et le planning.</span></li>
+          <li><b>Vous validez l’inscription</b><span>Paiement en une ou plusieurs fois, selon la formation.</span></li>
+        </ol>
+      </aside>
+    </div>
+  </section>
+</main>
+
+<footer>
+  <div class="wrap">
+    <nav class="foot-nav" aria-label="Pied de page">
+      <a href="calendrier.html">Calendrier</a><a href="index.html#formations">Formations</a><a href="actualites.html">Actualités</a><a href="ressources.html">Ressources</a><a href="espace-membre.html">Espace membre</a><a href="index.html#faq">FAQ</a><a href="index.html#contact">Contact</a>
+    </nav>
+    <div class="foot-line">
+      <span>© <span data-yr></span> Gysma Santé · Institut Ibn Sina · École de Santé Larmen</span>
+      <span>Formations des métiers d’avenir</span>
+    </div>
+  </div>
+</footer>
+
+<a class="fab" id="fab" data-wa href="#" aria-label="Écrire sur WhatsApp">
+  <svg viewBox="0 0 24 24" aria-hidden="true"><use href="#i-wa"/></svg>
+</a>
+
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <symbol id="i-wa" viewBox="0 0 24 24"><path fill="currentColor" d="M17.5 14.4c-.3-.1-1.7-.8-2-.9-.3-.1-.5-.1-.7.1-.2.3-.8.9-.9 1.1-.2.2-.3.2-.6.1-.3-.1-1.2-.5-2.3-1.4-.9-.8-1.4-1.7-1.6-2-.2-.3 0-.5.1-.6l.4-.5c.1-.2.2-.3.3-.5.1-.2 0-.4 0-.5l-.9-2.2c-.2-.6-.5-.5-.7-.5h-.6c-.2 0-.5.1-.8.4-.3.3-1 1-1 2.5s1.1 2.9 1.2 3.1c.1.2 2.1 3.2 5.1 4.5.7.3 1.3.5 1.7.6.7.2 1.4.2 1.9.1.6-.1 1.7-.7 2-1.4.2-.7.2-1.2.2-1.4-.1-.1-.3-.2-.6-.3zM12 21.8c-1.8 0-3.5-.5-5-1.4l-.4-.2-3.7 1 1-3.6-.2-.4a9.8 9.8 0 01-1.5-5.2C2.2 6.6 6.6 2.2 12 2.2c2.6 0 5.1 1 6.9 2.9a9.7 9.7 0 012.9 6.9c0 5.4-4.4 9.8-9.8 9.8zm8.4-18.2A11.8 11.8 0 0012 .2C5.5.2.2 5.5.2 12c0 2.1.5 4.1 1.6 5.9L.1 24l6.3-1.6c1.7.9 3.7 1.4 5.6 1.4 6.5 0 11.8-5.3 11.8-11.8 0-3.2-1.2-6.1-3.4-8.4z"/></symbol>
+</svg>
+
+<script src="api/contenu.php" defer></script>
+<script src="assets/js/data.js?v=dev" defer></script>
+<script src="assets/js/sessions.js?v=dev" defer></script>
+<script src="assets/js/app.js?v=dev" defer></script>
+</body>
+</html>

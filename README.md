@@ -9,6 +9,7 @@ agenda des sessions, catalogue de 75 formations, fiches détaillées, espace mem
 index.html            accueil : hero, prochaines dates, urgences, parcours, chiffres, catalogue, FAQ, contact
 calendrier.html       calendrier filtrable (vue liste / vue mois)
 formation.html        fiche détail d'une formation (formation.html?f=botox-et-filler)
+inscription.html      inscription en ligne avec photo (inscription.html?f=aide-soignant)
 actualites.html       articles courts
 ressources.html       guides, vidéos, conseils pour lancer son cabinet
 espace-membre.html    profil, favoris, rappels de dates, historique des demandes
@@ -47,6 +48,8 @@ https://gysma-sante.mygympro.club (cPanel Namecheap, derrière Cloudflare). Dép
 
 Adresse : `/admin/` (un seul compte, mot de passe modifiable dans **Réglages**).
 
+- **Centre de formation** : étudiants (préinscriptions, confirmation / refus, fiche avec photo), groupes et planning des séances, appel et taux de présence, paiements (versements, reste à payer, relance WhatsApp), certificats, copie automatique vers Google Sheets (Réglages). Architecture et hébergement : `docs/plateforme.md`.
+- **Inscription en ligne** : `inscription.html?f=<formation>` (photo stockée hors du web dans `~/gysma-data/photos`).
 - **Demandes et clients** : le formulaire d'inscription, l'espace membre et les clics « Réserver » / WhatsApp sont enregistrés sur le serveur (en plus du message WhatsApp). Une fiche client est créée par numéro de téléphone ; statut, montant, paiements, notes, export Excel.
 - **Contenu** : formations, sessions, vidéos, avis vocaux, actualités et réglages se modifient dans l'admin. Chaque enregistrement régénère `contenu/site.js`, que les pages chargent avant `assets/js/data.js` (qui ne sert plus que de valeurs de secours).
 - **Données** : base SQLite dans `~/gysma-data/` (hors du dossier public). Fichiers envoyés dans `uploads/`. Ni l'un ni l'autre n'est dans git ni écrasé par `scripts/deploy.sh`.

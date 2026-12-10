@@ -5,7 +5,12 @@ declare(strict_types=1);
 
 const SITE_ROOT = __DIR__ . '/..';
 const CONTENT_KEYS = ['settings', 'formations', 'sessions', 'videos', 'avis', 'articles'];
-const STATUTS = ['nouveau', 'contacte', 'attente', 'inscrit', 'termine', 'perdu'];
+const STATUTS = ['nouveau', 'contacte', 'attente', 'inscrit', 'termine', 'refuse', 'perdu'];
+// Groupes de statuts : préinscription → inscription confirmée → refus
+const STATUT_GROUPES = ['pre' => ['nouveau', 'contacte', 'attente'], 'inscrits' => ['inscrit', 'termine'], 'refuses' => ['refuse', 'perdu']];
+// Champs personnels du candidat (formulaire d'inscription et fiche admin) : nom => longueur max
+const CHAMPS_ETUDIANT = ['nom' => 120, 'tel' => 40, 'email' => 160, 'cin' => 30, 'naissance' => 10, 'sexe' => 10, 'nationalite' => 60,
+  'adresse' => 250, 'ville' => 80, 'niveau' => 80, 'profil' => 120, 'formation' => 200, 'session' => 200, 'connu' => 80];
 
 function data_dir(): string {
   $d = getenv('GYSMA_DATA') ?: dirname(__DIR__, 2) . '/gysma-data';
@@ -37,7 +42,37 @@ function db(): PDO {
     CREATE INDEX IF NOT EXISTS demandes_ts ON demandes(ts);
     CREATE TABLE IF NOT EXISTS hits (ip TEXT, kind TEXT, ts INTEGER);
     CREATE INDEX IF NOT EXISTS hits_ip ON hits(ip, kind, ts);
+    CREATE TABLE IF NOT EXISTS groupes (
+      id INTEGER PRIMARY KEY, created INTEGER, formation TEXT DEFAULT '', nom TEXT DEFAULT '', debut TEXT DEFAULT '', fin TEXT DEFAULT '',
+      formateur TEXT DEFAULT '', lieu TEXT DEFAULT '', capacite INTEGER DEFAULT 0, prix INTEGER DEFAULT 0, notes TEXT DEFAULT '', archive INTEGER DEFAULT 0);
+    CREATE TABLE IF NOT EXISTS seances (
+      id INTEGER PRIMARY KEY, groupe_id INTEGER NOT NULL REFERENCES groupes(id) ON DELETE CASCADE,
+      date TEXT NOT NULL, debut TEXT DEFAULT '', fin TEXT DEFAULT '', sujet TEXT DEFAULT '');
+    CREATE INDEX IF NOT EXISTS seances_g ON seances(groupe_id, date);
+    CREATE TABLE IF NOT EXISTS presences (
+      seance_id INTEGER NOT NULL REFERENCES seances(id) ON DELETE CASCADE,
+      client_id INTEGER NOT NULL REFERENCES clients(id) ON DELETE CASCADE,
+      statut TEXT NOT NULL, PRIMARY KEY (seance_id, client_id));
+    CREATE TABLE IF NOT EXISTS paiements (
+      id INTEGER PRIMARY KEY, client_id INTEGER NOT NULL REFERENCES clients(id) ON DELETE CASCADE,
+      date TEXT NOT NULL, montant INTEGER NOT NULL, mode TEXT DEFAULT '', note TEXT DEFAULT '', created INTEGER);
+    CREATE INDEX IF NOT EXISTS paiements_c ON paiements(client_id);
+    CREATE TABLE IF NOT EXISTS certificats (
+      id INTEGER PRIMARY KEY, client_id INTEGER NOT NULL REFERENCES clients(id) ON DELETE CASCADE,
+      type TEXT DEFAULT '', statut TEXT DEFAULT 'attente', date_delivrance TEXT DEFAULT '', date_remise TEXT DEFAULT '',
+      note TEXT DEFAULT '', created INTEGER);
   ");
+  // Nouvelles colonnes de la fiche étudiant (bases créées avant ce module)
+  $cols = array_column($pdo->query('PRAGMA table_info(clients)')->fetchAll(), 'name');
+  foreach (['cin', 'naissance', 'sexe', 'nationalite', 'adresse', 'niveau', 'connu', 'photo'] as $c) {
+    if (!in_array($c, $cols, true)) $pdo->exec("ALTER TABLE clients ADD COLUMN $c TEXT DEFAULT ''");
+  }
+  if (!in_array('groupe_id', $cols, true)) {
+    $pdo->exec('ALTER TABLE clients ADD COLUMN groupe_id INTEGER DEFAULT NULL');
+    // L'ancien champ « déjà payé » devient un premier paiement daté
+    $pdo->exec("INSERT INTO paiements(client_id,date,montant,mode,note,created)
+      SELECT id, date(updated,'unixepoch'), paye, '', 'Reprise du montant déjà payé', updated FROM clients WHERE paye>0");
+  }
   // Premier lancement : contenu de départ = le site actuel (api/seed.json)
   if (!(int)$pdo->query('SELECT COUNT(*) FROM content')->fetchColumn()) {
     $seed = json_decode((string)file_get_contents(__DIR__ . '/seed.json'), true) ?: [];
@@ -167,4 +202,91 @@ function require_admin(): void {
   if ($_SERVER['REQUEST_METHOD'] !== 'GET' && !hash_equals((string)($_SESSION['csrf'] ?? ''), (string)($_SERVER['HTTP_X_CSRF'] ?? ''))) {
     fail('Jeton de sécurité invalide : rechargez la page.', 403);
   }
+}
+
+/* ---------- Paiements ---------- */
+function recalc_paye(int $clientId): void {
+  db()->prepare('UPDATE clients SET paye=(SELECT COALESCE(SUM(montant),0) FROM paiements WHERE client_id=?) WHERE id=?')->execute([$clientId, $clientId]);
+}
+function statut_paiement(int $montant, int $paye): string {
+  if ($paye <= 0) return 'non';
+  return $montant > 0 && $paye >= $montant ? 'paye' : 'partiel';
+}
+
+/* ---------- Photos des candidats : stockées hors du site, servies uniquement à l'admin ---------- */
+function photo_dir(): string { $d = data_dir() . '/photos'; if (!is_dir($d)) mkdir($d, 0700, true); return $d; }
+function save_photo(array $f): string {
+  if (($f['error'] ?? 1) === UPLOAD_ERR_NO_FILE) return '';
+  if (($f['error'] ?? 1) !== UPLOAD_ERR_OK) fail('Photo : envoi impossible.');
+  if ((int)$f['size'] > 6 * 1048576) fail('Photo trop lourde (6 Mo maximum).');
+  $mime = (new finfo(FILEINFO_MIME_TYPE))->file($f['tmp_name']) ?: '';
+  $ext = ['image/jpeg' => 'jpg', 'image/png' => 'png', 'image/webp' => 'webp'][$mime] ?? null;
+  if (!$ext) fail('Photo : format JPG, PNG ou WebP uniquement.');
+  if (!@getimagesize($f['tmp_name'])) fail('Photo illisible.');
+  $name = bin2hex(random_bytes(12)) . '.' . $ext;
+  if (!move_uploaded_file($f['tmp_name'], photo_dir() . '/' . $name)) fail('Photo : enregistrement impossible.', 500);
+  chmod(photo_dir() . '/' . $name, 0600);
+  return $name;
+}
+function delete_photo(string $name): void {
+  if ($name !== '' && preg_match('/^[a-f0-9]{24}\.(jpg|png|webp)$/', $name)) @unlink(photo_dir() . '/' . $name);
+}
+
+/* ---------- Google Sheets : envoi des tableaux après la réponse (sans ralentir l'admin) ---------- */
+function sheets_later(): void {
+  static $planned = false;
+  if ($planned || !meta_get('sheets_url')) return;
+  $planned = true;
+  register_shutdown_function(function () {
+    if (function_exists('litespeed_finish_request')) litespeed_finish_request();
+    elseif (function_exists('fastcgi_finish_request')) fastcgi_finish_request();
+    try { sheets_push(); } catch (Throwable $e) { meta_set('sheets_last', json_encode(['ts' => time(), 'ok' => false, 'error' => $e->getMessage()])); }
+  });
+}
+function sheets_tables(): array {
+  $pdo = db();
+  $statuts = ['nouveau' => 'Préinscrit', 'contacte' => 'Contacté', 'attente' => 'En attente', 'inscrit' => 'Inscrit', 'termine' => 'Formation terminée', 'refuse' => 'Refusé', 'perdu' => 'Abandon'];
+  $pay = ['paye' => 'Payé', 'partiel' => 'Partiellement payé', 'non' => 'Non payé'];
+  $rows = $pdo->query("SELECT c.*, g.nom gnom,
+      (SELECT COUNT(*) FROM presences p WHERE p.client_id=c.id AND p.statut IN ('present','retard')) np,
+      (SELECT COUNT(*) FROM presences p WHERE p.client_id=c.id AND p.statut='absent') na
+    FROM clients c LEFT JOIN groupes g ON g.id=c.groupe_id ORDER BY c.created DESC")->fetchAll();
+  $etu = [['N°', 'Date', 'Nom', 'Téléphone', 'E-mail', 'CIN', 'Naissance', 'Sexe', 'Nationalité', 'Ville', 'Adresse', 'Niveau d’études', 'Profil',
+    'Formation', 'Groupe', 'Statut', 'Montant (DH)', 'Payé (DH)', 'Reste (DH)', 'Paiement', 'Présences', 'Absences', 'Taux de présence', 'Connu par', 'Origine']];
+  foreach ($rows as $r) {
+    $m = (int)$r['montant']; $p = (int)$r['paye']; $tot = (int)$r['np'] + (int)$r['na'];
+    $etu[] = [(int)$r['id'], date('Y-m-d H:i', (int)$r['created']), $r['nom'], $r['tel'], $r['email'], $r['cin'], $r['naissance'], $r['sexe'], $r['nationalite'],
+      $r['ville'], $r['adresse'], $r['niveau'], $r['profil'], $r['formation'], (string)$r['gnom'], $statuts[$r['statut']] ?? $r['statut'],
+      $m, $p, max(0, $m - $p), $pay[statut_paiement($m, $p)], (int)$r['np'], (int)$r['na'], $tot ? round($r['np'] / $tot * 100) . ' %' : '', $r['connu'], $r['source']];
+  }
+  $pai = [['Date', 'Étudiant', 'Téléphone', 'Formation', 'Montant (DH)', 'Mode', 'Note']];
+  foreach ($pdo->query('SELECT p.*, c.nom, c.tel, c.formation FROM paiements p JOIN clients c ON c.id=p.client_id ORDER BY p.date DESC, p.id DESC') as $r)
+    $pai[] = [$r['date'], $r['nom'], $r['tel'], $r['formation'], (int)$r['montant'], $r['mode'], $r['note']];
+  $pre = [['Date', 'Horaire', 'Groupe', 'Formation', 'Étudiant', 'Statut']];
+  $ps = ['present' => 'Présent', 'absent' => 'Absent', 'retard' => 'En retard', 'excuse' => 'Absence excusée'];
+  foreach ($pdo->query('SELECT s.date, s.debut, s.fin, g.nom gnom, g.formation, c.nom, p.statut FROM presences p JOIN seances s ON s.id=p.seance_id
+      JOIN groupes g ON g.id=s.groupe_id JOIN clients c ON c.id=p.client_id ORDER BY s.date DESC, g.nom, c.nom') as $r)
+    $pre[] = [$r['date'], trim($r['debut'] . ($r['fin'] ? '-' . $r['fin'] : '')), $r['gnom'], $r['formation'], $r['nom'], $ps[$r['statut']] ?? $r['statut']];
+  $cer = [['Étudiant', 'Téléphone', 'Formation', 'Type', 'Statut', 'Délivré le', 'Remis le', 'Note']];
+  foreach ($pdo->query('SELECT x.*, c.nom, c.tel, c.formation FROM certificats x JOIN clients c ON c.id=x.client_id ORDER BY x.id DESC') as $r)
+    $cer[] = [$r['nom'], $r['tel'], $r['formation'], $r['type'], $r['statut'] === 'delivre' ? 'Délivré' : 'En attente', $r['date_delivrance'], $r['date_remise'], $r['note']];
+  $grp = [['Groupe', 'Formation', 'Début', 'Fin', 'Formateur', 'Lieu', 'Étudiants', 'Séances']];
+  foreach ($pdo->query('SELECT g.*, (SELECT COUNT(*) FROM clients c WHERE c.groupe_id=g.id) ne, (SELECT COUNT(*) FROM seances s WHERE s.groupe_id=g.id) ns FROM groupes g ORDER BY g.debut DESC') as $r)
+    $grp[] = [$r['nom'], $r['formation'], $r['debut'], $r['fin'], $r['formateur'], $r['lieu'], (int)$r['ne'], (int)$r['ns']];
+  return ['Étudiants' => $etu, 'Paiements' => $pai, 'Présences' => $pre, 'Certificats' => $cer, 'Groupes' => $grp];
+}
+function sheets_push(): array {
+  $url = (string)meta_get('sheets_url');
+  if ($url === '') return ['ok' => false, 'error' => 'Aucun lien Google Sheets enregistré.'];
+  $ch = curl_init($url);
+  curl_setopt_array($ch, [CURLOPT_POST => true, CURLOPT_RETURNTRANSFER => true, CURLOPT_FOLLOWLOCATION => true, CURLOPT_TIMEOUT => 25,
+    CURLOPT_HTTPHEADER => ['Content-Type: application/json'],
+    CURLOPT_POSTFIELDS => json_encode(['token' => (string)meta_get('sheets_token'), 'sheets' => sheets_tables()], JSON_UNESCAPED_UNICODE)]);
+  $res = curl_exec($ch); $code = curl_getinfo($ch, CURLINFO_HTTP_CODE); $err = curl_error($ch);
+  curl_close($ch);
+  $j = is_string($res) ? json_decode($res, true) : null;
+  $ok = is_array($j) && !empty($j['ok']);
+  $r = ['ts' => time(), 'ok' => $ok, 'error' => $ok ? '' : ($err ?: (is_array($j) ? (string)($j['error'] ?? '') : 'Réponse inattendue (HTTP ' . $code . ').'))];
+  meta_set('sheets_last', json_encode($r, JSON_UNESCAPED_UNICODE));
+  return $r;
 }

@@ -36,104 +36,15 @@ function check_urls($v): void {
   if (is_array($v)) { foreach ($v as $x) check_urls($x); return; }
   if (bad_url($v)) fail('Lien refusé : utilisez une adresse https:// ou un fichier envoyé.');
 }
-function client_row(array $c): array {
-  foreach (['id', 'created', 'updated', 'montant', 'paye'] as $k) $c[$k] = (int)$c[$k];
-  unset($c['tel_norm']);
-  return $c;
-}
 
 switch ($a) {
-
-/* ---------- Tableau de bord ---------- */
-case 'dashboard': {
-  $now = time(); $d7 = $now - 7 * 86400; $d30 = $now - 30 * 86400;
-  $q = fn(string $sql, array $p = []) => (function () use ($pdo, $sql, $p) { $s = $pdo->prepare($sql); $s->execute($p); return $s; })();
-  $statuts = [];
-  foreach ($q('SELECT statut, COUNT(*) n FROM clients GROUP BY statut')->fetchAll() as $r) $statuts[$r['statut']] = (int)$r['n'];
-  $money = $q("SELECT COALESCE(SUM(paye),0) paye, COALESCE(SUM(CASE WHEN statut IN ('inscrit','termine') THEN montant-paye ELSE 0 END),0) reste FROM clients")->fetch();
-  out(['ok' => true,
-    'clients' => (int)$q('SELECT COUNT(*) FROM clients')->fetchColumn(),
-    'nouveaux7' => (int)$q('SELECT COUNT(*) FROM clients WHERE created>?', [$d7])->fetchColumn(),
-    'aTraiter' => (int)$q("SELECT COUNT(*) FROM demandes WHERE traitee=0 AND type IN ('formulaire','membre')")->fetchColumn(),
-    'clics7' => (int)$q("SELECT COUNT(*) FROM demandes WHERE type='clic' AND ts>?", [$d7])->fetchColumn(),
-    'statuts' => $statuts, 'paye' => (int)$money['paye'], 'reste' => (int)$money['reste'],
-    'top' => $q("SELECT formation, COUNT(*) n FROM demandes WHERE ts>? AND formation<>'' GROUP BY formation ORDER BY n DESC LIMIT 8", [$d30])->fetchAll(),
-    'jours' => $q("SELECT date(ts,'unixepoch') j, COUNT(*) n FROM demandes WHERE ts>? GROUP BY j ORDER BY j", [$d30])->fetchAll(),
-    'recentes' => $q('SELECT d.*, c.statut FROM demandes d LEFT JOIN clients c ON c.id=d.client_id ORDER BY d.ts DESC LIMIT 8')->fetchAll()
-  ]);
-}
-
-/* ---------- Clients ---------- */
-case 'clients': {
-  $where = []; $p = [];
-  $qs = trim((string)($_GET['q'] ?? ''));
-  if ($qs !== '') {
-    $where[] = '(nom LIKE ? OR tel LIKE ? OR ville LIKE ? OR formation LIKE ? OR notes LIKE ? OR tel_norm LIKE ?)';
-    $like = '%' . $qs . '%'; array_push($p, $like, $like, $like, $like, $like, '%' . (preg_replace('/\D+/', '', $qs) ?: '§') . '%');
-  }
-  $st = (string)($_GET['statut'] ?? '');
-  if (in_array($st, STATUTS, true)) { $where[] = 'statut=?'; $p[] = $st; }
-  $sql = 'SELECT c.*, (SELECT COUNT(*) FROM demandes d WHERE d.client_id=c.id) nd FROM clients c' .
-    ($where ? ' WHERE ' . implode(' AND ', $where) : '') . ' ORDER BY updated DESC LIMIT 1000';
-  $s = $pdo->prepare($sql); $s->execute($p);
-  out(['ok' => true, 'clients' => array_map(fn($c) => client_row($c) + ['nd' => (int)$c['nd']], $s->fetchAll())]);
-}
-case 'client': {
-  $id = (int)($_GET['id'] ?? 0);
-  $s = $pdo->prepare('SELECT * FROM clients WHERE id=?'); $s->execute([$id]);
-  $c = $s->fetch(); if (!$c) fail('Client introuvable.', 404);
-  $d = $pdo->prepare('SELECT * FROM demandes WHERE client_id=? ORDER BY ts DESC'); $d->execute([$id]);
-  out(['ok' => true, 'client' => client_row($c), 'demandes' => $d->fetchAll()]);
-}
-case 'client.save': {
-  $c = $in['client'] ?? []; if (!is_array($c)) fail('Données invalides.');
-  $f = [];
-  foreach (['nom' => 120, 'tel' => 40, 'ville' => 80, 'profil' => 120, 'email' => 160, 'formation' => 200, 'session' => 200, 'notes' => 5000] as $k => $max) $f[$k] = str($c, $k, $max);
-  $f['statut'] = in_array($c['statut'] ?? '', STATUTS, true) ? $c['statut'] : 'nouveau';
-  $f['montant'] = max(0, (int)($c['montant'] ?? 0)); $f['paye'] = max(0, (int)($c['paye'] ?? 0));
-  $f['tel_norm'] = tel_norm($f['tel']);
-  if ($f['nom'] === '' && $f['tel'] === '') fail('Indiquez au moins un nom ou un téléphone.');
-  $f['updated'] = time();
-  $id = (int)($c['id'] ?? 0);
-  if ($id) {
-    $set = implode(',', array_map(fn($k) => "$k=?", array_keys($f)));
-    $pdo->prepare("UPDATE clients SET $set WHERE id=?")->execute([...array_values($f), $id]);
-  } else {
-    if ($f['tel_norm'] !== '') {
-      $s = $pdo->prepare('SELECT id, nom FROM clients WHERE tel_norm=?'); $s->execute([$f['tel_norm']]);
-      if ($dup = $s->fetch()) fail('Ce numéro existe déjà : fiche de ' . ($dup['nom'] ?: 'client n° ' . $dup['id']) . '.', 409);
-    }
-    $f['created'] = $f['updated']; $f['source'] = 'admin';
-    $cols = implode(',', array_keys($f)); $qm = implode(',', array_fill(0, count($f), '?'));
-    $pdo->prepare("INSERT INTO clients($cols) VALUES($qm)")->execute(array_values($f));
-    $id = (int)$pdo->lastInsertId();
-  }
-  out(['ok' => true, 'id' => $id]);
-}
-case 'client.delete': {
-  $pdo->prepare('DELETE FROM clients WHERE id=?')->execute([(int)($in['id'] ?? 0)]);
-  out(['ok' => true]);
-}
-case 'clients.csv': {
-  $rows = $pdo->query('SELECT * FROM clients ORDER BY created DESC')->fetchAll();
-  header('Content-Type: text/csv; charset=utf-8');
-  header('Content-Disposition: attachment; filename="clients-gysma-' . date('Y-m-d') . '.csv"');
-  header('Cache-Control: no-store');
-  $o = fopen('php://output', 'w');
-  fwrite($o, "\xEF\xBB\xBF");
-  $cells = fn(array $r) => array_map(fn($v) => preg_match('/^[=+\-@]/', (string)$v) ? "'" . $v : $v, $r);   // pas de formules Excel
-  fputcsv($o, ['N°', 'Créé le', 'Nom', 'Téléphone', 'Ville', 'Profil', 'E-mail', 'Formation', 'Session', 'Statut', 'Montant (DH)', 'Payé (DH)', 'Reste (DH)', 'Notes', 'Origine'], ';', '"', '');
-  foreach ($rows as $r) fputcsv($o, $cells([$r['id'], date('d/m/Y H:i', (int)$r['created']), $r['nom'], $r['tel'], $r['ville'], $r['profil'], $r['email'],
-    $r['formation'], $r['session'], $r['statut'], $r['montant'], $r['paye'], (int)$r['montant'] - (int)$r['paye'], $r['notes'], $r['source']]), ';', '"', '');
-  exit;
-}
 
 /* ---------- Demandes ---------- */
 case 'demandes': {
   $type = (string)($_GET['type'] ?? '');
   $where = []; $p = [];
-  if ($type === 'atraiter') $where[] = "traitee=0 AND type IN ('formulaire','membre')";
-  elseif (in_array($type, ['formulaire', 'membre', 'clic'], true)) { $where[] = 'type=?'; $p[] = $type; }
+  if ($type === 'atraiter') $where[] = "traitee=0 AND type IN ('formulaire','membre','inscription')";
+  elseif (in_array($type, ['formulaire', 'membre', 'clic', 'inscription'], true)) { $where[] = 'type=?'; $p[] = $type; }
   $s = $pdo->prepare('SELECT d.*, c.nom cnom, c.statut FROM demandes d LEFT JOIN clients c ON c.id=d.client_id' .
     ($where ? ' WHERE ' . implode(' AND ', $where) : '') . ' ORDER BY d.ts DESC LIMIT 500');
   $s->execute($p);
@@ -206,5 +117,5 @@ case 'password': {
   out(['ok' => true]);
 }
 
-default: fail('Action inconnue.', 404);
+default: require __DIR__ . '/modules.php';
 }

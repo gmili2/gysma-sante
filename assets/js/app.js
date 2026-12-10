@@ -66,6 +66,7 @@ CATALOGUE.forEach(g => g.items.forEach(name => {
 }));
 const LEVELS = { debutant: "Débutant", avance: "Avancé" };
 const ficheURL = f => "formation.html?f=" + f.slug;
+const insURL = (f, s) => "inscription.html?f=" + f.slug + (s ? "&s=" + s.id : "");
 
 const ALL = SESSIONS.map(s => {
   const fm = BY_NAME.get(s.formation);
@@ -108,12 +109,32 @@ function logRequest(label, msg) {
   h.unshift({ t: Date.now(), label, msg });
   store.set("hist", h.slice(0, 60));
 }
+/* ---------- Suivi publicitaire : Meta Pixel (dans le <head>) et TikTok Pixel (ID dans les réglages de l'admin) ---------- */
+const TIKTOK_ID = ((window.SITE || {}).settings || {}).tiktokPixel || "";
+if (TIKTOK_ID && /^[A-Za-z0-9]+$/.test(TIKTOK_ID)) {
+  /* Code officiel TikTok Pixel */
+  !function (w, d, t) {
+    w.TiktokAnalyticsObject = t; var ttq = w[t] = w[t] || []; ttq.methods = ["page", "track", "identify", "instances", "debug", "on", "off", "once", "ready", "alias", "group", "enableCookie", "disableCookie", "holdConsent", "revokeConsent", "grantConsent"];
+    ttq.setAndDefer = function (t, e) { t[e] = function () { t.push([e].concat(Array.prototype.slice.call(arguments, 0))); }; };
+    for (var i = 0; i < ttq.methods.length; i++) ttq.setAndDefer(ttq, ttq.methods[i]);
+    ttq.instance = function (t) { for (var e = ttq._i[t] || [], n = 0; n < ttq.methods.length; n++) ttq.setAndDefer(e, ttq.methods[n]); return e; };
+    ttq.load = function (e, n) { var r = "https://analytics.tiktok.com/i18n/pixel/events.js", o = n && n.partner; ttq._i = ttq._i || {}, ttq._i[e] = [], ttq._i[e]._u = r, ttq._t = ttq._t || {}, ttq._t[e] = +new Date, ttq._o = ttq._o || {}, ttq._o[e] = n || {};
+      n = document.createElement("script"); n.type = "text/javascript", n.async = !0, n.src = r + "?sdkid=" + e + "&lib=" + t; e = document.getElementsByTagName("script")[0]; e.parentNode.insertBefore(n, e); };
+    ttq.load(TIKTOK_ID); ttq.page();
+  }(window, document, "ttq");
+}
+// Un événement envoyé aux deux régies. Noms Meta → équivalents TikTok.
+const TT_EVENTS = { ViewContent: "ViewContent", InitiateCheckout: "InitiateCheckout", CompleteRegistration: "CompleteRegistration", Lead: "SubmitForm", Contact: "Contact" };
+function track(ev, params) {
+  const p = params || {};
+  try { if (typeof window.fbq === "function") window.fbq("track", ev, p); } catch { /* */ }
+  try { if (window.ttq && TT_EVENTS[ev]) window.ttq.track(TT_EVENTS[ev], { content_name: p.content_name, content_type: "product", content_id: p.content_name }); } catch { /* */ }
+}
+
 // Envoie une demande à l'espace admin (en plus de WhatsApp). Sans effet hors ligne.
 function sendDemande(d) {
-  // Meta Pixel : demande d'inscription = « Lead », ouverture de WhatsApp = « Contact »
-  if (typeof window.fbq === "function") {
-    try { window.fbq("track", d.type === "clic" ? "Contact" : "Lead", d.formation ? { content_name: d.formation } : {}); } catch { /* */ }
-  }
+  // Demande d'inscription = « Lead », ouverture de WhatsApp = « Contact »
+  track(d.type === "clic" ? "Contact" : "Lead", d.formation ? { content_name: d.formation } : {});
   if (location.protocol === "file:") return;
   const m = getMember() || {};
   const data = JSON.stringify(Object.assign({ nom: m.nom || "", tel: m.tel || "", ville: m.ville || "",
@@ -687,6 +708,7 @@ function initFormation() {
     .sort((a, b) => (sessionsOf(b).length > 0) - (sessionsOf(a).length > 0)).slice(0, 8);
 
   document.title = f.name + " : formation, dates et tarifs | Gysma Santé";
+  track("ViewContent", { content_name: f.name, content_category: f.catTitle });
   const desc = fi.description.slice(0, 155);
   $('meta[name="description"]').content = desc;
   $('meta[property="og:title"]').content = document.title;
@@ -699,14 +721,15 @@ function initFormation() {
       '<p class="kicker">' + esc(f.catTitle) + "</p><h1>" + esc(f.name) + "</h1>" +
       '<p class="lede">' + esc(fi.description) + "</p>" +
       '<ul class="facts-inline"><li><span class="lvl lvl-' + f.level + '">' + LEVELS[f.level] + "</span></li><li>" + ICON.clock + esc(duree) + "</li><li>" + etabChip(f.etab) + "</li></ul>" +
-      '<div class="actions">' + (ss[0] ? '<a class="btn btn-lime" href="#sessions">' + ICON.cal + "Voir les " + plural(ss.length, "date", "dates") + "</a>" : "") +
+      '<div class="actions"><a class="btn btn-lime" href="' + insURL(f) + '">' + ICON.arrow + "S’inscrire en ligne</a>" +
+        (ss[0] ? '<a class="btn btn-dark" href="#sessions">' + ICON.cal + "Voir les " + plural(ss.length, "date", "dates") + "</a>" : "") +
         '<a class="btn btn-wa" href="' + esc(waLink(formationMsg(f.name))) + '" target="_blank" rel="noopener" data-label="Formation : ' + esc(f.name) + '">' + ICON.wa + "Demander le programme</a>" +
         '<button class="btn btn-ghost fav-big" type="button" data-fav="' + f.slug + '" aria-pressed="' + favs.has(f.slug) + '">' + ICON.heart + "<span>Favori</span></button></div>" +
     "</div></section>" +
     '<div class="wrap fiche-grid">' +
       '<div class="fiche-main">' +
         '<section id="sessions" class="fsec"><h2>Prochaines sessions</h2>' +
-          (ss.length ? '<ul class="srows">' + ss.map(s => sessionRow(s, { noLink: true, badge: (s.places > 0 && s.places <= 3) || (s.lim >= TODAY && daysUntil(s.lim) <= 14) ? deadlineBadge(s) : "" })).join("") + "</ul>"
+          (ss.length ? '<ul class="srows">' + ss.map(s => sessionRow(s, { noLink: true, extra: s.places > 0 ? '<a class="btn btn-ghost sm" href="' + insURL(f, s) + '">S’inscrire</a>' : "", badge: (s.places > 0 && s.places <= 3) || (s.lim >= TODAY && daysUntil(s.lim) <= 14) ? deadlineBadge(s) : "" })).join("") + "</ul>"
             : '<div class="nosession"><p>Aucune session n’est programmée pour le moment. Cette formation peut aussi être organisée sur demande, en groupe ou en individuel.</p>' +
               '<a class="btn btn-wa" href="' + esc(waLink("Bonjour Gysma Santé,\n" + intro() + "Je souhaite être prévenu(e) de la prochaine session de la formation : " + f.name + ".")) +
               '" target="_blank" rel="noopener" data-label="Alerte prochaine date : ' + esc(f.name) + '">' + ICON.wa + "Être prévenu(e) de la prochaine date</a></div>") +
@@ -723,6 +746,7 @@ function initFormation() {
           "<dt>Établissement</dt><dd>" + etabChip(f.etab) + '<small class="muted">' + esc(e.desc) + "</small></dd>" +
           (ss[0] ? "<dt>À partir de</dt><dd><strong class=\"price\">" + fmtPrice(ss.slice().sort((a, b) => a.prix - b.prix)[0]) + "</strong></dd>" : "") +
         "</dl>" +
+        '<a class="btn btn-lime block" href="' + insURL(f) + '">S’inscrire en ligne</a>' +
         '<a class="btn btn-wa block" href="' + esc(waLink(formationMsg(f.name))) + '" target="_blank" rel="noopener" data-label="Formation : ' + esc(f.name) + '">' + ICON.wa + "Écrire à un conseiller</a>" +
       "</div></aside>" +
     "</div>" +
@@ -874,7 +898,93 @@ function initNews() {
   if (target) { const d = $("details", target); if (d) d.open = true; }
 }
 
+/* ---------- Inscription en ligne ---------- */
+function initInscription() {
+  const form = $("#ins-form"), selF = $("#i-formation"), selS = $("#i-session");
+  const qs = new URLSearchParams(location.search);
+  CATALOGUE.forEach(g => {
+    const og = document.createElement("optgroup"); og.label = g.title;
+    g.items.forEach(n => { const o = document.createElement("option"); o.value = o.textContent = n; og.appendChild(o); });
+    selF.appendChild(og);
+  });
+  $("#i-villes").innerHTML = VILLES.map(v => '<option value="' + esc(v) + '">').join("");
+  const m = getMember();
+  if (m) { form.elements.nom.value = m.nom || ""; form.elements.tel.value = m.tel || ""; form.elements.ville.value = m.ville || "";
+    form.elements.profil.value = m.profil ? m.profil + (m.specialite ? " – " + m.specialite : "") : ""; }
+  const sessionText = s => cap(fmtRange(s)) + " · " + s.ville + (s.titre !== s.formation ? " · " + s.titre : "") + " · " + fmtPrice(s);
+  function fill() {
+    const f = BY_NAME.get(selF.value);
+    const ss = f ? sessionsOf(f).filter(s => s.places > 0) : [];
+    selS.innerHTML = '<option value="">' + (ss.length ? "Pas de préférence : proposez-moi une date" : "Pas encore de date : prévenez-moi de la prochaine") + "</option>" +
+      ss.map(s => '<option value="' + esc(sessionText(s)) + '" data-id="' + s.id + '">' + esc(sessionText(s)) + "</option>").join("");
+    $("#ins-recap").innerHTML = f ? "<h2>" + esc(f.name) + '</h2><p class="muted" style="margin:0 0 10px">' + esc(f.catTitle) + " · " + LEVELS[f.level] + "</p>" + etabChip(f.etab) +
+      (ss[0] ? '<p style="margin:12px 0 0">Prochaine session : <b>' + esc(fmtShort(ss[0].d)) + "</b>, " + esc(ss[0].ville) + "<br>À partir de <b>" + fmtPrice(ss.slice().sort((a, b) => a.prix - b.prix)[0]) + "</b></p>" : "") +
+      '<p style="margin:12px 0 0"><a class="link-arrow" href="' + ficheURL(f) + '">Programme et détails ' + ICON.arrow + "</a></p>"
+      : "<h2>Choisissez votre formation</h2><p class=\"muted\" style=\"margin:0\">" + FORMATIONS.length + " formations en médico-esthétique, santé et bien-être.</p>";
+  }
+  const f0 = BY_SLUG.get(qs.get("f"));
+  if (f0) { selF.value = f0.name; $("#ins-title").textContent = "Inscription : " + f0.name; document.title = "Inscription : " + f0.name + " | Gysma Santé"; }
+  fill();
+  if (qs.get("s")) { const o = $('option[data-id="' + CSS.escape(qs.get("s")) + '"]', selS); if (o) selS.value = o.value; }
+  selF.onchange = fill;
+  // Début d'inscription : une seule fois, au premier champ rempli
+  let started = false;
+  form.addEventListener("input", () => { if (!started) { started = true; track("InitiateCheckout", { content_name: selF.value || undefined }); } });
+  // Aperçu et réduction de la photo (900 px max) avant envoi
+  let photo = null;
+  $("#i-photo").onchange = e => {
+    const file = e.target.files[0]; photo = null;
+    const prev = $("#i-prev"); prev.style.backgroundImage = ""; prev.classList.remove("has");
+    if (!file) return;
+    if (!/^image\/(jpeg|png|webp)$/.test(file.type)) { toast("Choisissez une photo JPG ou PNG."); e.target.value = ""; return; }
+    const img = new Image(), url = URL.createObjectURL(file);
+    img.onload = () => {
+      const k = Math.min(1, 900 / Math.max(img.width, img.height));
+      const c = document.createElement("canvas"); c.width = Math.round(img.width * k); c.height = Math.round(img.height * k);
+      c.getContext("2d").drawImage(img, 0, 0, c.width, c.height); URL.revokeObjectURL(url);
+      c.toBlob(b => { photo = b || file; prev.style.backgroundImage = "url(" + c.toDataURL("image/jpeg", .7) + ")"; prev.classList.add("has"); }, "image/jpeg", .85);
+    };
+    img.onerror = () => { URL.revokeObjectURL(url); toast("Cette image ne peut pas être lue : essayez une autre photo."); e.target.value = ""; };
+    img.src = url;
+  };
+  form.addEventListener("submit", async e => {
+    e.preventDefault();
+    const el = form.elements, err = $("#i-err");
+    const bad = [];
+    const need = (k, ok) => { el[k].setAttribute("aria-invalid", ok ? "false" : "true"); if (!ok) bad.push(k); };
+    need("formation", !!el.formation.value); need("nom", el.nom.value.trim().length > 1);
+    need("tel", el.tel.value.replace(/\D/g, "").length >= 9); need("ville", !!el.ville.value.trim());
+    if (el.email.value.trim()) need("email", /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(el.email.value.trim()));
+    if (!el.accord.checked) bad.push("accord");
+    if (bad.length) {
+      err.textContent = bad.includes("accord") && bad.length === 1 ? "Cochez la case d’accord pour envoyer votre demande." : "Vérifiez les champs en rouge : formation, nom, téléphone (au moins 9 chiffres) et ville sont obligatoires.";
+      err.hidden = false; (el[bad[0]] || el.accord).focus(); return;
+    }
+    err.hidden = true;
+    const fd = new FormData(form);
+    fd.delete("photo"); if (photo) fd.append("photo", photo, "photo.jpg");
+    const btn = $("#i-submit"); btn.disabled = true; btn.textContent = "Envoi en cours…";
+    try {
+      const r = await fetch("api/inscription.php", { method: "POST", body: fd }).then(x => x.json());
+      if (!r.ok) throw new Error(r.error || "Envoi impossible.");
+      track("CompleteRegistration", { content_name: el.formation.value, status: "preinscription" });
+      const prenom = el.nom.value.trim().split(/\s+/)[0];
+      if (!getMember()) store.set("member", { nom: el.nom.value.trim(), profil: el.profil.value.trim(), specialite: "", ville: el.ville.value.trim(), tel: el.tel.value.trim(), since: Date.now(), fondateur: false });
+      $("#d-prenom").textContent = prenom; $("#d-formation").textContent = el.formation.value; $("#d-ref").textContent = r.ref;
+      const msg = "Bonjour Gysma Santé,\nJe viens d’envoyer ma demande d’inscription en ligne (réf. " + r.ref + ").\n• Formation : " + el.formation.value +
+        (el.session.value ? "\n• Session : " + el.session.value : "") + "\n• Nom : " + el.nom.value.trim() + "\n• Ville : " + el.ville.value.trim() + "\n\nMerci de me confirmer ma place.";
+      const wa = $("#d-wa"); wa.href = waLink(msg); wa.dataset.label = "Confirmation d’inscription : " + el.formation.value;
+      logRequest("Inscription en ligne : " + el.formation.value, msg);
+      form.hidden = true; const done = $("#ins-done"); done.hidden = false; done.focus();
+      scrollTo({ top: done.getBoundingClientRect().top + scrollY - 100, behavior: reduceMotion ? "auto" : "smooth" });
+    } catch (x) {
+      err.textContent = (location.protocol === "file:" ? "L’envoi ne fonctionne que sur le site en ligne. " : "") + x.message + " Vous pouvez aussi nous écrire sur WhatsApp.";
+      err.hidden = false;
+    } finally { btn.disabled = false; btn.textContent = "Envoyer ma demande d’inscription"; }
+  });
+}
+
 /* ---------- Démarrage ---------- */
-({ home: initHome, calendrier: initCalendar, formation: initFormation, membre: initMember, actualites: initNews }[PAGE] || (() => {}))();
+({ home: initHome, calendrier: initCalendar, formation: initFormation, membre: initMember, actualites: initNews, inscription: initInscription }[PAGE] || (() => {}))();
 syncToggles();
 })();
