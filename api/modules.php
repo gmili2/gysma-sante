@@ -43,6 +43,9 @@ case 'dashboard': {
     'reste' => $reste,
     'groupesActifs' => (int)q("SELECT COUNT(*) FROM groupes WHERE archive=0 AND (fin='' OR fin>=date('now'))")->fetchColumn(),
     'tauxPresence' => (int)$pres['t'] ? round($pres['p'] / $pres['t'] * 100) : null,
+    'ventesMois' => (int)q('SELECT COALESCE(SUM(total),0) FROM ventes WHERE substr(date,1,7)=?', [$mois])->fetchColumn(),
+    'stockBas' => q('SELECT id, nom, stock, seuil FROM produits WHERE archive=0 AND stock<=seuil ORDER BY stock, nom LIMIT 8')->fetchAll(),
+    'nbProduits' => (int)q('SELECT COUNT(*) FROM produits WHERE archive=0')->fetchColumn(),
     'certifsAttente' => (int)q("SELECT COUNT(*) FROM certificats WHERE statut='attente'")->fetchColumn(),
     'seancesAujourdhui' => q("SELECT s.*, g.nom gnom, g.formation, g.formateur FROM seances s JOIN groupes g ON g.id=s.groupe_id WHERE s.date=date('now','localtime') ORDER BY s.debut")->fetchAll(),
     'top' => q("SELECT formation, COUNT(*) n FROM demandes WHERE ts>? AND formation<>'' GROUP BY formation ORDER BY n DESC LIMIT 8", [$d30])->fetchAll(),
@@ -373,5 +376,5 @@ case 'sheets.sync': {
   out(['ok' => true, 'last' => $r]);
 }
 
-default: fail('Action inconnue.', 404);
+default: require __DIR__ . '/stock.php';
 }

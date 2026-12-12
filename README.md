@@ -49,6 +49,7 @@ https://gysma-sante.mygympro.club (cPanel Namecheap, derrière Cloudflare). Dép
 Adresse : `/admin/` (un seul compte, mot de passe modifiable dans **Réglages**).
 
 - **Centre de formation** : étudiants (préinscriptions, confirmation / refus, fiche avec photo), groupes et planning des séances, appel et taux de présence, paiements (versements, reste à payer, relance WhatsApp), certificats, copie automatique vers Google Sheets (Réglages). Architecture et hébergement : `docs/plateforme.md`.
+- **Boutique** : produits vendus aux clients (stock, entrées fournisseur, sorties, inventaire, alerte de stock bas), ventes avec remise, marge, reçu imprimable et envoi WhatsApp. Une vente retire le stock ; l'annuler le remet.
 - **Inscription en ligne** : `inscription.html?f=<formation>` (photo stockée hors du web dans `~/gysma-data/photos`).
 - **Demandes et clients** : le formulaire d'inscription, l'espace membre et les clics « Réserver » / WhatsApp sont enregistrés sur le serveur (en plus du message WhatsApp). Une fiche client est créée par numéro de téléphone ; statut, montant, paiements, notes, export Excel.
 - **Contenu** : formations, sessions, vidéos, avis vocaux, actualités et réglages se modifient dans l'admin. Chaque enregistrement régénère `contenu/site.js`, que les pages chargent avant `assets/js/data.js` (qui ne sert plus que de valeurs de secours).

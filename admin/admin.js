@@ -44,6 +44,8 @@ const ICONS = {
   group: '<circle cx="12" cy="7" r="3"/><circle cx="5" cy="9" r="2.2"/><circle cx="19" cy="9" r="2.2"/><path d="M6.5 20c0-3 2.5-5.5 5.5-5.5s5.5 2.5 5.5 5.5M1.5 18c0-2 1.6-3.8 3.6-4M22.5 18c0-2-1.6-3.8-3.6-4"/>',
   money: '<rect x="2.5" y="6" width="19" height="12" rx="2"/><circle cx="12" cy="12" r="2.6"/><path d="M6 9.5v5M18 9.5v5"/>',
   award: '<circle cx="12" cy="9" r="5.5"/><path d="M8.5 13.5L7 22l5-2.6 5 2.6-1.5-8.5"/>',
+  box: '<path d="M3.5 7.5L12 3l8.5 4.5v9L12 21l-8.5-4.5z"/><path d="M3.5 7.5L12 12l8.5-4.5M12 12v9"/>',
+  cart: '<path d="M3 4h2.5l2.2 11h10.6l2-8H6.6"/><circle cx="9.5" cy="19" r="1.5"/><circle cx="17" cy="19" r="1.5"/>',
   gear: '<circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 00.3 1.8l.1.1a2 2 0 11-2.8 2.8l-.1-.1a1.7 1.7 0 00-1.8-.3 1.7 1.7 0 00-1 1.5V21a2 2 0 11-4 0v-.1a1.7 1.7 0 00-1.1-1.5 1.7 1.7 0 00-1.8.3l-.1.1a2 2 0 11-2.8-2.8l.1-.1a1.7 1.7 0 00.3-1.8 1.7 1.7 0 00-1.5-1H3a2 2 0 110-4h.1a1.7 1.7 0 001.5-1.1 1.7 1.7 0 00-.3-1.8l-.1-.1a2 2 0 112.8-2.8l.1.1a1.7 1.7 0 001.8.3H9a1.7 1.7 0 001-1.5V3a2 2 0 114 0v.1a1.7 1.7 0 001 1.5 1.7 1.7 0 001.8-.3l.1-.1a2 2 0 112.8 2.8l-.1.1a1.7 1.7 0 00-.3 1.8V9a1.7 1.7 0 001.5 1H21a2 2 0 110 4h-.1a1.7 1.7 0 00-1.5 1z"/>'
 };
 const svg = (k, s = 18) => '<svg viewBox="0 0 24 24" width="' + s + '" height="' + s + '" aria-hidden="true">' + ICONS[k] + "</svg>";
@@ -117,6 +119,7 @@ async function refreshBadge() {
 $$("#nav a").forEach(a => a.insertAdjacentHTML("afterbegin", svg(a.dataset.ico)));
 const VIEWS = {};
 const TITLES = { tableau: "Tableau de bord", demandes: "Demandes", clients: "Étudiants", groupes: "Groupes et présences", paiements: "Paiements", certificats: "Certificats",
+  stock: "Produits et stock", ventes: "Ventes",
   formations: "Formations", sessions: "Sessions",
   videos: "Vidéos", avis: "Avis vocaux", articles: "Actualités", reglages: "Réglages" };
 function route() {
@@ -128,6 +131,7 @@ function route() {
   $("#page-title").textContent = TITLES[name];
   document.title = TITLES[name] + " · Admin Gysma Santé";
   $("#top-actions").innerHTML = "";
+  $$("dialog[open]").forEach(d => d.close());   // une fenêtre ouverte ne survit pas au changement de page
   $("#view").onclick = null; $("#view").onchange = null; $("#view").oninput = null;
   $("#side").classList.remove("open"); $("#menu-btn").setAttribute("aria-expanded", "false");
   VIEWS[name]($("#view"));
@@ -352,10 +356,14 @@ VIEWS.tableau = async view => {
       '<a class="kpi" href="#paiements?tab=soldes"><b>' + money(d.reste) + "</b><span>reste à encaisser</span></a>" +
       '<a class="kpi" href="#groupes"><b>' + (d.tauxPresence === null ? "—" : d.tauxPresence + " %") + "</b><span>taux de présence</span></a>" +
       '<a class="kpi" href="#certificats"><b>' + d.certifsAttente + "</b><span>certificats en attente</span></a>" +
+      (d.nbProduits ? '<a class="kpi" href="#ventes"><b>' + money(d.ventesMois) + "</b><span>ventes de produits ce mois-ci</span></a>" +
+        '<a class="kpi' + (d.stockBas.length ? " alert" : "") + '" href="#stock?filtre=bas"><b>' + d.stockBas.length + "</b><span>produit" + (d.stockBas.length > 1 ? "s" : "") + " à commander</span></a>" : "") +
     "</div>" +
     (d.seancesAujourdhui.length ? '<div class="card"><h2>Séances d’aujourd’hui</h2><ul class="bars">' + d.seancesAujourdhui.map(s =>
       '<li><span><b>' + esc(s.debut || "") + (s.fin ? "–" + esc(s.fin) : "") + "</b> · " + esc(s.gnom) + ' <span class="muted">· ' + esc(s.formation) + (s.formateur ? " · " + esc(s.formateur) : "") + "</span></span>" +
       '<a class="btn sm primary" href="#groupes?id=' + s.groupe_id + "&appel=" + s.id + '">Faire l’appel</a></li>').join("") + "</ul></div>" : "") +
+    (d.stockBas.length ? '<div class="card"><div class="card-head"><h2>Stock bas : à commander</h2><a href="#stock?filtre=bas" class="small">Voir le stock</a></div><ul class="bars">' + d.stockBas.map(p =>
+      "<li><span>" + esc(p.nom) + '</span><b class="' + (+p.stock <= 0 ? "moins" : "") + '">' + p.stock + " / alerte " + p.seuil + "</b></li>").join("") + "</ul></div>" : "") +
     '<div class="grid2">' +
       '<div class="card"><h2>Suivi des candidats</h2>' +
         (total ? '<div class="pipeline">' + Object.keys(STATUTS).filter(k => st[k]).map(k => '<span style="width:' + (st[k] / total * 100) + "%;background:" + ST_COLORS[k] + '" title="' + STATUTS[k] + " : " + st[k] + '"></span>').join("") + "</div>" +
@@ -888,6 +896,225 @@ VIEWS.certificats = async view => {
   load().catch(e => toast(e.message, true));
 };
 
+/* ---------- Boutique : produits, stock et ventes ---------- */
+const ETATS_P = { ok: ["En stock", "st-inscrit"], bas: ["Stock bas", "st-nouveau"], rupture: ["Rupture", "st-refuse"], archive: ["Archivé", "st-perdu"] };
+const TYPES_MVT = { entree: "Entrée", sortie: "Sortie", ajustement: "Inventaire", vente: "Vente" };
+const MOTIFS_SORTIE = ["Casse / abîmé", "Produit périmé", "Usage interne (cours, démonstration)", "Échantillon offert", "Retour fournisseur", "Autre"];
+const etatPill = p => '<span class="pill ' + ETATS_P[p.etat][1] + '">' + ETATS_P[p.etat][0] + "</span>";
+const venteNo = id => "V-" + String(id).padStart(5, "0");
+const moisLabel = m => new Date(m + "-01T12:00").toLocaleDateString("fr-FR", { month: "long", year: "numeric" });
+let LISTES_P = { categories: [], marques: [], fournisseurs: [] };
+const dl = (id, arr) => '<datalist id="' + id + '">' + arr.map(v => '<option value="' + esc(v) + '">').join("") + "</datalist>";
+
+const PRODUIT_FIELDS = isNew => [
+  { k: "nom", label: "Nom du produit", req: true, full: true },
+  { k: "reference", label: "Référence / code-barres", ph: "facultatif" }, { k: "categorie", label: "Catégorie", list: "dl-pcat", ph: "ex. Soins visage" },
+  { k: "marque", label: "Marque", list: "dl-pmarque" }, { k: "fournisseur", label: "Fournisseur", list: "dl-pfour" },
+  { k: "prix_achat", label: "Prix d’achat (DH)", type: "number" }, { k: "prix_vente", label: "Prix de vente (DH)", type: "number", req: true },
+  ...(isNew ? [{ k: "stock_initial", label: "Quantité en stock aujourd’hui", type: "number" }] : []),
+  { k: "seuil", label: "Alerte quand le stock descend à", type: "number", hint: " (unités)" },
+  { k: "peremption", label: "Date de péremption", type: "date", hint: " (facultatif)" },
+  { k: "notes", label: "Notes", type: "textarea", rows: 2 }
+];
+function editProduit(p, after) {
+  const F = PRODUIT_FIELDS(!p.id);
+  const { d } = subModal(p.id ? "Modifier le produit" : "Nouveau produit",
+    dl("dl-pcat", LISTES_P.categories) + dl("dl-pmarque", LISTES_P.marques) + dl("dl-pfour", LISTES_P.fournisseurs) + formFields(F, p), "Enregistrer", async f => {
+      if (missing(f, F)) return false;
+      const r = await run(api("produit.save", { body: { produit: Object.assign({ id: p.id || 0, archive: p.archive || 0 }, readFields(f, F, {})) } }), "Produit enregistré.");
+      after && after(r.id);
+    });
+  d.style.width = "min(640px, calc(100% - 24px))";
+}
+function mouvementProduit(p, type, after) {
+  const titres = { entree: "Entrée de stock : " + p.nom, sortie: "Sortie de stock : " + p.nom, ajustement: "Inventaire : " + p.nom };
+  const body = '<p class="muted" style="margin:0 0 12px">Stock actuel : <b>' + p.stock + "</b> unité(s)</p><div class=\"fields\">" +
+    '<label><span>Date</span><input type="date" name="date" value="' + todayStr() + '"></label>' +
+    (type === "ajustement" ? '<label><span>Quantité comptée en rayon</span><input type="number" min="0" name="n" value="' + Math.max(0, p.stock) + '" required></label>'
+      : '<label><span>Quantité ' + (type === "entree" ? "reçue" : "sortie") + '</span><input type="number" min="1" name="n" required></label>') +
+    (type === "entree" ? '<label><span>Prix d’achat unitaire (DH)</span><input type="number" min="0" name="prix" value="' + (p.prix_achat || "") + '"></label><label><span>Fournisseur / n° de facture</span><input name="note" value="' + esc(p.fournisseur || "") + '"></label>'
+      : type === "sortie" ? '<label class="full"><span>Motif</span><select name="note">' + MOTIFS_SORTIE.map(m => "<option>" + m + "</option>").join("") + "</select></label>"
+      : '<label class="full"><span>Note</span><input name="note" placeholder="ex. inventaire de fin de mois"></label>') + "</div>";
+  subModal(titres[type], body, "Enregistrer", async f => {
+    const n = f.elements.n.value;
+    if (n === "") { toast("Indiquez la quantité.", true); return false; }
+    await run(api("stock.mouvement", { body: { produit_id: p.id, type, quantite: +n, date: f.elements.date.value, prix: f.elements.prix ? +f.elements.prix.value : 0, note: f.elements.note.value } }),
+      type === "entree" ? "Entrée enregistrée." : type === "sortie" ? "Sortie enregistrée." : "Inventaire enregistré.");
+    after && after();
+  });
+}
+async function openProduit(id, reload) {
+  let R = await run(api("produit", { query: { id } }));
+  const form = openModal("Fiche produit", '<div id="pr-box"></div>',
+    '<button type="button" class="btn danger left" id="pr-del">Supprimer</button><button type="button" class="btn" id="pr-edit">Modifier</button><button type="button" class="btn primary" id="pr-sell">Vendre</button>');
+  const refresh = async () => { R = await api("produit", { query: { id } }); draw(); reload && reload(); };
+  function draw() {
+    const p = R.produit, v = R.ventes;
+    $("#pr-box").innerHTML =
+      '<div class="etu-head"><span class="avatar big">' + svg("box", 30) + '</span><div class="etu-id"><h3>' + esc(p.nom) + "</h3><p>" + etatPill(p) +
+        ' <span class="muted small">' + esc([p.reference, p.categorie, p.marque].filter(Boolean).join(" · ")) + "</span></p></div></div>" +
+      '<div class="money-cards"><div class="' + (p.etat === "ok" ? "" : "due") + '"><span>En stock</span><b>' + p.stock + "</b></div><div><span>Prix de vente</span><b>" + money(p.prix_vente) + "</b></div>" +
+        "<div><span>Prix d’achat</span><b>" + money(p.prix_achat) + "</b></div><div><span>Marge unitaire</span><b>" + money(p.prix_vente - p.prix_achat) + "</b></div>" +
+        "<div><span>Vendus (total)</span><b>" + v.q + "</b></div><div><span>Chiffre d’affaires</span><b>" + money(v.ca) + "</b></div></div>" +
+      (p.peremption ? '<p class="small ' + (p.peremption <= todayStr() ? "err" : "muted") + '" style="margin:0">Péremption : ' + fmtD(p.peremption) + "</p>" : "") +
+      (p.archive ? '<p class="small muted" style="margin:0">Produit archivé : il n’apparaît plus dans les ventes. <button type="button" class="linkbtn" id="pr-unarch">Réactiver</button></p>' : "") +
+      '<div class="addrow"><button type="button" class="btn primary" data-mv="entree">+ Entrée de stock</button><button type="button" class="btn" data-mv="sortie">− Sortie (casse, usage…)</button><button type="button" class="btn" data-mv="ajustement">Inventaire</button>' +
+        '<span class="muted small">Seuil d’alerte : ' + p.seuil + "</span></div>" +
+      (R.mouvements.length ? '<table class="mini"><thead><tr><th>Date</th><th>Mouvement</th><th class="num">Quantité</th><th>Détail</th><th></th></tr></thead><tbody>' +
+        R.mouvements.map(m => "<tr><td>" + fmtD(m.date) + "</td><td>" + TYPES_MVT[m.type] + '</td><td class="num"><b class="' + (+m.quantite > 0 ? "plus" : "moins") + '">' + (+m.quantite > 0 ? "+" : "") + m.quantite + "</b></td><td>" +
+          esc(m.type === "vente" ? venteNo(m.vente_id) + (m.client_nom ? " · " + m.client_nom : "") + " · " + money(m.prix) + " l’unité" : [m.note, +m.prix ? money(m.prix) + " l’unité" : ""].filter(Boolean).join(" · ")) +
+          '</td><td class="acts">' + (m.type !== "vente" ? '<button type="button" class="ico" data-mdel="' + m.id + '" title="Annuler ce mouvement" aria-label="Annuler ce mouvement">✕</button>' : "") + "</td></tr>").join("") + "</tbody></table>"
+        : '<p class="empty">Aucun mouvement de stock.</p>');
+    $$("[data-mv]", form).forEach(b => b.onclick = () => mouvementProduit(p, b.dataset.mv, refresh));
+    $$("[data-mdel]", form).forEach(b => b.onclick = async () => {
+      if (!await confirmBox("Annuler ce mouvement de stock ?", "Annuler le mouvement")) return;
+      try { await run(api("mouvement.delete", { body: { id: +b.dataset.mdel } }), "Mouvement annulé."); await refresh(); } catch { /* */ }
+    });
+    const un = $("#pr-unarch"); if (un) un.onclick = async () => { await run(api("produit.save", { body: { produit: Object.assign({}, p, { archive: 0 }) } }), "Produit réactivé."); refresh(); };
+    $("#pr-sell").disabled = !!p.archive || p.stock <= 0;
+  }
+  draw();
+  $("#pr-edit").onclick = () => editProduit(R.produit, refresh);
+  $("#pr-sell").onclick = () => { modal.close(); nouvelleVente(reload, R.produit.id); };
+  $("#pr-del").onclick = async () => {
+    if (!await confirmBox("Supprimer « " + R.produit.nom + " » ? S’il a déjà été vendu, il sera archivé pour garder l’historique des ventes.")) return;
+    const r = await run(api("produit.delete", { body: { id } }), "");
+    toast(r.archive ? "Produit archivé (il a déjà des ventes)." : "Produit supprimé.");
+    modal.close(); reload && reload();
+  };
+}
+
+VIEWS.stock = async view => {
+  topActions('<a class="btn" href="../api/admin.php?a=stock.csv">⬇ <span>Export Excel</span></a><button type="button" class="btn primary" id="pr-new">+ <span>Nouveau produit</span></button>');
+  let filtre = S.params.get("filtre") || "", q = "", cat = "";
+  view.innerHTML = '<div id="pr-kpi" class="kpis"></div><div class="toolbar"><div class="chips" id="pr-tabs">' +
+    [["", "Tous"], ["bas", "Stock bas"], ["rupture", "Rupture"], ["archive", "Archivés"]].map(([k, l]) => '<button type="button" class="chip" data-f="' + k + '" aria-pressed="' + (k === filtre) + '">' + l + '<b data-n="' + k + '"></b></button>').join("") +
+    '</div><input type="search" class="search" id="pr-q" placeholder="Rechercher : nom, référence, marque…"><select class="fsel" id="pr-cat"><option value="">Toutes les catégories</option></select></div>' +
+    '<div class="table-wrap"><table><thead><tr><th>Produit</th><th>Catégorie</th><th class="num">Prix de vente</th><th class="num">Stock</th><th class="num">Vendus 30 j</th><th>État</th><th></th></tr></thead><tbody id="pr-body"><tr><td colspan="7" class="empty">Chargement…</td></tr></tbody></table></div>';
+  let R;
+  async function load() {
+    R = await api("produits", { query: { filtre, q, categorie: cat } });
+    LISTES_P = { categories: R.categories, marques: R.marques, fournisseurs: R.fournisseurs };
+    const s = R.stats;
+    $("#pr-kpi").innerHTML = '<div class="kpi"><b>' + s.n + "</b><span>produits actifs</span></div>" +
+      '<div class="kpi"><b>' + money(s.va) + "</b><span>valeur du stock (prix d’achat)</span></div>" +
+      '<div class="kpi"><b>' + money(s.vv) + "</b><span>valeur du stock (prix de vente)</span></div>" +
+      '<div class="kpi' + (s.bas ? " alert" : "") + '"><b>' + s.bas + "</b><span>produit" + (s.bas > 1 ? "s" : "") + " à commander" + (s.rupture ? " dont " + s.rupture + " en rupture" : "") + "</span></div>";
+    $$("[data-n]", view).forEach(b => b.textContent = b.dataset.n === "bas" ? s.bas || "" : b.dataset.n === "rupture" ? s.rupture || "" : "");
+    const sel = $("#pr-cat");
+    if (sel.options.length - 1 !== R.categories.length) sel.innerHTML = '<option value="">Toutes les catégories</option>' + R.categories.map(c => "<option" + (c === cat ? " selected" : "") + ">" + esc(c) + "</option>").join("");
+    sel.hidden = !R.categories.length;
+    $("#pr-body").innerHTML = R.produits.length ? R.produits.map(p => '<tr data-id="' + p.id + '"><td><b>' + esc(p.nom) + '</b><span class="sub">' + esc([p.reference, p.marque].filter(Boolean).join(" · ") || "—") + "</span></td><td>" + esc(p.categorie || "—") +
+      '</td><td class="num">' + money(p.prix_vente) + '</td><td class="num"><b>' + p.stock + '</b><span class="sub">alerte ≤ ' + p.seuil + '</span></td><td class="num">' + p.vendus + "</td><td>" + etatPill(p) +
+      '</td><td class="acts">' + (p.archive ? "" : '<button type="button" class="btn sm" data-in="' + p.id + '">+ Entrée</button>' + (p.stock > 0 ? '<button type="button" class="btn sm primary" data-sell="' + p.id + '">Vendre</button>' : "")) + "</td></tr>").join("")
+      : '<tr><td colspan="7" class="empty">' + (q || cat || filtre ? "Aucun produit ne correspond." : "Aucun produit. Commencez par « + Nouveau produit ».") + "</td></tr>";
+  }
+  $("#pr-new").onclick = () => editProduit({ seuil: 3 }, () => load());
+  $("#pr-tabs").onclick = e => { const b = e.target.closest("[data-f]"); if (!b) return; filtre = b.dataset.f; $$("#pr-tabs .chip").forEach(c => c.setAttribute("aria-pressed", c === b)); load(); };
+  let t; $("#pr-q").oninput = e => { clearTimeout(t); t = setTimeout(() => { q = e.target.value.trim(); load(); }, 250); };
+  $("#pr-cat").onchange = e => { cat = e.target.value; load(); };
+  $("#pr-body").onclick = e => {
+    const inb = e.target.closest("[data-in]"), sell = e.target.closest("[data-sell]");
+    if (inb) return mouvementProduit(R.produits.find(p => p.id === +inb.dataset.in), "entree", load);
+    if (sell) return nouvelleVente(load, +sell.dataset.sell);
+    const tr = e.target.closest("tr[data-id]"); if (tr && !e.target.closest(".acts")) openProduit(+tr.dataset.id, load);
+  };
+  load().catch(e => toast(e.message, true));
+};
+
+async function nouvelleVente(after, pid) {
+  const r = await run(api("produits", { query: {} }));
+  const dispo = r.produits.filter(p => p.stock > 0);
+  if (!dispo.length) return toast("Aucun produit en stock à vendre.", true);
+  const opt = sel => '<option value="">Choisir un produit…</option>' + dispo.map(p => '<option value="' + p.id + '"' + (p.id === sel ? " selected" : "") + ">" + esc(p.nom) + " · " + money(p.prix_vente) + " · stock " + p.stock + "</option>").join("");
+  const ligne = sel => '<div class="vl"><select name="p" aria-label="Produit">' + opt(sel) + '</select><input type="number" name="q" min="1" value="1" aria-label="Quantité"><input type="number" name="u" min="0" aria-label="Prix unitaire (DH)"><b class="vl-t"></b><button type="button" class="ico" data-rm aria-label="Retirer la ligne">✕</button></div>';
+  const { d, f } = subModal("Nouvelle vente",
+    '<div class="vl vl-h"><span>Produit</span><span>Qté</span><span>Prix unit. (DH)</span><span class="num">Total</span><span></span></div><div id="vl-list">' + ligne(pid || null) + '</div>' +
+    '<p style="margin:6px 0 16px"><button type="button" class="btn sm" id="vl-add">+ Ajouter un produit</button></p>' +
+    '<div class="fields"><label><span>Client (facultatif)</span><input name="cn" placeholder="Nom"></label><label><span>Téléphone</span><input name="ct" type="tel"></label>' +
+    '<label><span>Date</span><input type="date" name="date" value="' + todayStr() + '"></label><label><span>Mode de paiement</span><select name="mode">' + MODES.map(m => "<option>" + m + "</option>").join("") + "</select></label>" +
+    '<label><span>Remise (DH)</span><input type="number" min="0" name="remise" value="0"></label><label><span>Note</span><input name="note"></label></div>' +
+    '<p class="vente-total">Total à encaisser : <b id="vl-total">0 DH</b></p>', "Enregistrer la vente", async form => {
+      const lignes = $$(".vl:not(.vl-h)", form).map(l => ({ produit_id: +l.querySelector("[name=p]").value, quantite: +l.querySelector("[name=q]").value, prix: +l.querySelector("[name=u]").value })).filter(l => l.produit_id && l.quantite > 0);
+      if (!lignes.length) { toast("Choisissez au moins un produit.", true); return false; }
+      const e = form.elements;
+      const res = await run(api("vente.save", { body: { lignes, client_nom: e.cn.value, client_tel: e.ct.value, date: e.date.value, mode: e.mode.value, remise: +e.remise.value || 0, note: e.note.value } }), "Vente enregistrée.");
+      after && after();
+      setTimeout(() => openVente(res.id, after), 50);
+    });
+  d.style.width = "min(760px, calc(100% - 24px))";
+  const list = $("#vl-list", d);
+  const total = () => {
+    let s = 0;
+    $$(".vl:not(.vl-h)", d).forEach(l => { const t = (+l.querySelector("[name=q]").value || 0) * (+l.querySelector("[name=u]").value || 0); s += t; l.querySelector(".vl-t").textContent = money(t); });
+    $("#vl-total", d).textContent = money(Math.max(0, s - (+f.elements.remise.value || 0)));
+  };
+  const setPrix = l => { const p = dispo.find(x => x.id === +l.querySelector("[name=p]").value); l.querySelector("[name=u]").value = p ? p.prix_vente : ""; l.querySelector("[name=q]").max = p ? p.stock : ""; };
+  $$(".vl:not(.vl-h)", d).forEach(setPrix);
+  $("#vl-add", d).onclick = () => { list.insertAdjacentHTML("beforeend", ligne(null)); total(); };
+  d.addEventListener("change", e => { const l = e.target.closest(".vl"); if (l && e.target.name === "p") setPrix(l); total(); });
+  d.addEventListener("input", total);
+  list.onclick = e => { const b = e.target.closest("[data-rm]"); if (b && $$(".vl", list).length > 1) { b.closest(".vl").remove(); total(); } };
+  total();
+}
+async function openVente(id, after) {
+  const r = await run(api("vente", { query: { id } }));
+  const v = r.vente, sous = r.lignes.reduce((n, l) => n + l.quantite * l.prix, 0);
+  const recu = '<div class="recu"><p><b>' + venteNo(v.id) + "</b> · " + fmtD(v.date) + (v.client_nom ? " · " + esc(v.client_nom) : "") + (v.client_tel ? " · " + esc(v.client_tel) : "") + "</p>" +
+    '<table class="mini"><thead><tr><th>Produit</th><th class="num">Qté</th><th class="num">Prix unit.</th><th class="num">Total</th></tr></thead><tbody>' +
+    r.lignes.map(l => "<tr><td>" + esc(l.nom) + '</td><td class="num">' + l.quantite + '</td><td class="num">' + money(l.prix) + '</td><td class="num">' + money(l.quantite * l.prix) + "</td></tr>").join("") + "</tbody></table>" +
+    (+v.remise ? '<p class="num">Sous-total : ' + money(sous) + "<br>Remise : −" + money(v.remise) + "</p>" : "") +
+    '<p class="vente-total">Total : <b>' + money(v.total) + "</b>" + (v.mode ? ' <span class="muted small">· ' + esc(v.mode) + "</span>" : "") + "</p>" + (v.note ? '<p class="muted small">' + esc(v.note) + "</p>" : "") + "</div>";
+  const { d } = subModal("Vente " + venteNo(v.id), recu, "Fermer", () => {},
+    '<button type="button" class="btn danger left" data-vdel>Annuler la vente</button><button type="button" class="btn" data-print>Imprimer le reçu</button>' +
+    (v.client_tel ? '<a class="btn wa" target="_blank" rel="noopener" href="' + esc(waHref(v.client_tel, "Bonjour" + (v.client_nom ? " " + v.client_nom.split(" ")[0] : "") + ", merci pour votre achat chez Gysma Santé ! Récapitulatif " + venteNo(v.id) + " : " +
+      r.lignes.map(l => l.quantite + " × " + l.nom).join(", ") + ". Total : " + v.total + " DH.")) + '">WhatsApp</a>' : ""));
+  $("[data-no].btn", d)?.remove();
+  $("[data-print]", d).onclick = () => {
+    const w = window.open("", "_blank", "width=420,height=640");
+    if (!w) return toast("Autorisez les fenêtres pop-up pour imprimer.", true);
+    w.document.write('<!doctype html><meta charset="utf-8"><title>Reçu ' + venteNo(v.id) + '</title><style>body{font:14px/1.45 system-ui,sans-serif;margin:24px;color:#111}h1{font-size:18px;margin:0 0 4px}table{width:100%;border-collapse:collapse;margin:12px 0}th,td{padding:5px 2px;border-bottom:1px solid #ddd;text-align:left}.num{text-align:right}.vente-total{font-size:16px}.muted{color:#666}</style>' +
+      "<h1>Gysma Santé</h1><p class=\"muted\">Reçu de vente</p>" + recu.replace(/<span class="sub">.*?<\/span>/g, "") + '<p class="muted">Merci pour votre achat.</p><script>print()<\/script>');
+    w.document.close();
+  };
+  $("[data-vdel]", d).onclick = async () => {
+    if (!await confirmBox("Annuler la vente " + venteNo(v.id) + " ? Les produits reviennent en stock.", "Annuler la vente")) return;
+    await run(api("vente.delete", { body: { id: v.id } }), "Vente annulée, stock rétabli.");
+    d.close(); after && after();
+  };
+}
+
+VIEWS.ventes = async view => {
+  topActions('<a class="btn" href="../api/admin.php?a=stock.csv&quoi=ventes">⬇ <span>Export Excel</span></a><button type="button" class="btn primary" id="v-new">+ <span>Nouvelle vente</span></button>');
+  let mois = todayStr().slice(0, 7), q = "";
+  view.innerHTML = '<div class="toolbar"><select class="fsel" id="v-m"><option value="">Toutes les périodes</option></select><input type="search" class="search" id="v-q" placeholder="Rechercher : client, produit…"></div>' +
+    '<div id="v-kpi" class="kpis"></div><div class="grid2 g-wide"><div class="table-wrap"><table><thead><tr><th>Vente</th><th>Client</th><th>Produits</th><th class="num">Total</th><th class="num">Marge</th></tr></thead><tbody id="v-body"><tr><td colspan="5" class="empty">Chargement…</td></tr></tbody></table></div><div id="v-top"></div></div>';
+  let R;
+  async function load() {
+    R = await api("ventes", { query: { mois, q } });
+    const sel = $("#v-m");
+    if (sel.options.length === 1) {
+      const ms = R.parMois.map(m => m.m); if (!ms.includes(mois)) ms.unshift(mois);
+      ms.forEach(m => { const x = R.parMois.find(y => y.m === m); sel.insertAdjacentHTML("beforeend", '<option value="' + m + '"' + (m === mois ? " selected" : "") + ">" + esc(moisLabel(m)) + (x ? " · " + money(x.total) : "") + "</option>"); });
+    }
+    const ca = R.ventes.reduce((n, v) => n + v.total, 0), mg = R.ventes.reduce((n, v) => n + v.marge, 0);
+    $("#v-kpi").innerHTML = '<div class="kpi"><b>' + money(ca) + "</b><span>chiffre d’affaires" + (mois ? " · " + esc(moisLabel(mois)) : "") + "</span></div>" +
+      '<div class="kpi"><b>' + R.ventes.length + "</b><span>vente" + (R.ventes.length > 1 ? "s" : "") + "</span></div>" +
+      '<div class="kpi"><b>' + money(mg) + "</b><span>marge brute" + (ca ? " (" + Math.round(mg / ca * 100) + " %)" : "") + "</span></div>" +
+      '<div class="kpi"><b>' + money(R.ventes.length ? Math.round(ca / R.ventes.length) : 0) + "</b><span>panier moyen</span></div>";
+    $("#v-body").innerHTML = R.ventes.length ? R.ventes.map(v => '<tr data-id="' + v.id + '"><td class="nowrap"><b>' + venteNo(v.id) + '</b><span class="sub">' + fmtD(v.date) + "</span></td><td>" + esc(v.client_nom || "—") + '<span class="sub">' + esc(v.client_tel || "") +
+      "</span></td><td>" + esc(v.detail || "") + (v.remise ? '<span class="sub">remise ' + money(v.remise) + "</span>" : "") + '</td><td class="num"><b>' + money(v.total) + '</b><span class="sub">' + esc(v.mode) + '</span></td><td class="num">' + money(v.marge) + "</td></tr>").join("")
+      : '<tr><td colspan="5" class="empty">Aucune vente' + (mois ? " sur cette période" : "") + ".</td></tr>";
+    const maxQ = Math.max(1, ...R.top.map(t => +t.q));
+    $("#v-top").innerHTML = '<div class="card"><h2>Meilleures ventes</h2>' + (R.top.length ? '<ul class="bars">' + R.top.map(t => "<li><span>" + esc(t.nom) + "</span><b>" + t.q + '</b><i style="--w:' + (t.q / maxQ * 100) + '%"></i></li>').join("") + "</ul>" : '<p class="empty">Pas encore de ventes.</p>') + "</div>";
+  }
+  $("#v-new").onclick = () => nouvelleVente(load);
+  $("#v-m").onchange = e => { mois = e.target.value; load(); };
+  let t; $("#v-q").oninput = e => { clearTimeout(t); t = setTimeout(() => { q = e.target.value.trim(); load(); }, 250); };
+  $("#v-body").onclick = e => { const tr = e.target.closest("tr[data-id]"); if (tr) openVente(+tr.dataset.id, load); };
+  load().catch(e => toast(e.message, true));
+};
+
 /* ---------- Éditeur de liste générique (formations, sessions, vidéos, avis, articles) ---------- */
 function listEditor(view, cfg) {
   const key = cfg.key;
@@ -1232,7 +1459,7 @@ async function sheetsCard() {
   const box = $("#gs-card"); if (!box) return;
   let I; try { I = await api("integrations"); } catch (e) { box.innerHTML = "<h2>Google Sheets</h2><p class=\"err\">" + esc(e.message) + "</p>"; return; }
   const last = I.sheetsLast;
-  box.innerHTML = '<h2>Google Sheets</h2><p class="muted" style="margin-top:0">Les onglets <b>Étudiants, Paiements, Présences, Certificats et Groupes</b> d’un Google Sheets sont mis à jour automatiquement après chaque inscription, paiement, appel ou certificat.</p>' +
+  box.innerHTML = '<h2>Google Sheets</h2><p class="muted" style="margin-top:0">Les onglets <b>Étudiants, Paiements, Présences, Certificats, Groupes, Produits et Ventes</b> d’un Google Sheets sont mis à jour automatiquement après chaque inscription, paiement, appel, certificat, vente ou mouvement de stock.</p>' +
     '<ol class="steps-list"><li>Créez un Google Sheets vide, puis menu <b>Extensions › Apps Script</b>.</li>' +
     '<li>Effacez le code présent et collez le script : <button type="button" class="btn sm" id="gs-copy"' + (I.sheetsToken ? "" : " disabled") + '>Copier le script</button>' + (I.sheetsToken ? "" : ' <span class="muted small">(enregistrez d’abord une fois cette section pour créer le jeton secret)</span>') + "</li>" +
     '<li><b>Déployer › Nouveau déploiement</b>, type <b>Application Web</b>, « Exécuter en tant que : moi », « Qui a accès : Tout le monde ». Autorisez l’accès.</li>' +

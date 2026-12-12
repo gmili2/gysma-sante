@@ -232,3 +232,19 @@ tr.future{opacity:.75} tr.today{background:#F2F9F4}
 .steps-list{margin:0 0 14px;padding-left:20px;display:grid;gap:6px;font-size:.92rem}
 code{background:var(--surface-2);border-radius:5px;padding:.05em .35em;font-size:.9em}
 .top-actions .btn.sm{padding:.4em .8em}
+
+/* ---------- Boutique : stock et ventes ---------- */
+.plus{color:#11643F} .moins{color:#B83A22}
+.vl{display:grid;grid-template-columns:minmax(0,1fr) 70px 110px 100px 32px;gap:8px;align-items:center;margin-bottom:8px}
+.vl-h{font-size:.78rem;font-weight:600;color:var(--ink-soft);text-transform:uppercase;letter-spacing:.04em;margin-bottom:4px}
+.vl select,.vl input{width:100%;min-width:0}
+.vl-t{text-align:right;font-variant-numeric:tabular-nums}
+.vente-total{font-size:1.1rem;margin:14px 0 0;text-align:right} .vente-total b{font-size:1.35rem}
+.recu .num{text-align:right}
+.grid2.g-wide{grid-template-columns:minmax(0,2fr) minmax(260px,1fr);align-items:start}
+@media (max-width:900px){.grid2.g-wide{grid-template-columns:1fr}}
+@media (max-width:600px){
+  .vl{grid-template-columns:1fr 64px 90px 28px} .vl .vl-t{display:none} .vl-h span:nth-child(4){display:none}
+}
+.avatar svg{fill:none;stroke:currentColor;stroke-width:1.6;stroke-linejoin:round;stroke-linecap:round}
+td.nowrap{white-space:nowrap}

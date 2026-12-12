@@ -61,6 +61,22 @@ function db(): PDO {
       id INTEGER PRIMARY KEY, client_id INTEGER NOT NULL REFERENCES clients(id) ON DELETE CASCADE,
       type TEXT DEFAULT '', statut TEXT DEFAULT 'attente', date_delivrance TEXT DEFAULT '', date_remise TEXT DEFAULT '',
       note TEXT DEFAULT '', created INTEGER);
+    CREATE TABLE IF NOT EXISTS produits (
+      id INTEGER PRIMARY KEY, created INTEGER, updated INTEGER, nom TEXT NOT NULL, reference TEXT DEFAULT '', categorie TEXT DEFAULT '',
+      marque TEXT DEFAULT '', fournisseur TEXT DEFAULT '', prix_achat INTEGER DEFAULT 0, prix_vente INTEGER DEFAULT 0,
+      stock INTEGER DEFAULT 0, seuil INTEGER DEFAULT 0, peremption TEXT DEFAULT '', notes TEXT DEFAULT '', archive INTEGER DEFAULT 0);
+    CREATE TABLE IF NOT EXISTS ventes (
+      id INTEGER PRIMARY KEY, created INTEGER, date TEXT NOT NULL, client_nom TEXT DEFAULT '', client_tel TEXT DEFAULT '',
+      mode TEXT DEFAULT '', remise INTEGER DEFAULT 0, total INTEGER DEFAULT 0, note TEXT DEFAULT '');
+    CREATE INDEX IF NOT EXISTS ventes_d ON ventes(date);
+    CREATE TABLE IF NOT EXISTS vente_lignes (
+      id INTEGER PRIMARY KEY, vente_id INTEGER NOT NULL REFERENCES ventes(id) ON DELETE CASCADE,
+      produit_id INTEGER REFERENCES produits(id) ON DELETE SET NULL, nom TEXT DEFAULT '', quantite INTEGER NOT NULL, prix INTEGER NOT NULL, cout INTEGER DEFAULT 0);
+    CREATE INDEX IF NOT EXISTS vl_v ON vente_lignes(vente_id);
+    CREATE TABLE IF NOT EXISTS mouvements (
+      id INTEGER PRIMARY KEY, produit_id INTEGER NOT NULL REFERENCES produits(id) ON DELETE CASCADE, date TEXT NOT NULL,
+      type TEXT NOT NULL, quantite INTEGER NOT NULL, prix INTEGER DEFAULT 0, vente_id INTEGER DEFAULT NULL, note TEXT DEFAULT '', created INTEGER);
+    CREATE INDEX IF NOT EXISTS mvt_p ON mouvements(produit_id, date);
   ");
   // Nouvelles colonnes de la fiche étudiant (bases créées avant ce module)
   $cols = array_column($pdo->query('PRAGMA table_info(clients)')->fetchAll(), 'name');
@@ -273,7 +289,17 @@ function sheets_tables(): array {
   $grp = [['Groupe', 'Formation', 'Début', 'Fin', 'Formateur', 'Lieu', 'Étudiants', 'Séances']];
   foreach ($pdo->query('SELECT g.*, (SELECT COUNT(*) FROM clients c WHERE c.groupe_id=g.id) ne, (SELECT COUNT(*) FROM seances s WHERE s.groupe_id=g.id) ns FROM groupes g ORDER BY g.debut DESC') as $r)
     $grp[] = [$r['nom'], $r['formation'], $r['debut'], $r['fin'], $r['formateur'], $r['lieu'], (int)$r['ne'], (int)$r['ns']];
-  return ['Étudiants' => $etu, 'Paiements' => $pai, 'Présences' => $pre, 'Certificats' => $cer, 'Groupes' => $grp];
+  $pro = [['Référence', 'Produit', 'Catégorie', 'Marque', 'Fournisseur', 'Prix d’achat (DH)', 'Prix de vente (DH)', 'Stock', 'Seuil d’alerte', 'Valeur du stock (DH)', 'Péremption', 'État']];
+  foreach ($pdo->query('SELECT * FROM produits ORDER BY archive, categorie, nom') as $r) {
+    $st = (int)$r['stock'];
+    $pro[] = [$r['reference'], $r['nom'], $r['categorie'], $r['marque'], $r['fournisseur'], (int)$r['prix_achat'], (int)$r['prix_vente'], $st, (int)$r['seuil'],
+      $st * (int)$r['prix_achat'], $r['peremption'], $r['archive'] ? 'Archivé' : ($st <= 0 ? 'Rupture' : ($st <= (int)$r['seuil'] ? 'Stock bas' : 'En stock'))];
+  }
+  $ven = [['N° vente', 'Date', 'Client', 'Téléphone', 'Produit', 'Quantité', 'Prix unitaire (DH)', 'Total ligne (DH)', 'Remise vente (DH)', 'Total vente (DH)', 'Mode', 'Marge ligne (DH)']];
+  foreach ($pdo->query('SELECT v.*, l.nom pnom, l.quantite, l.prix, l.cout FROM ventes v JOIN vente_lignes l ON l.vente_id=v.id ORDER BY v.date DESC, v.id DESC, l.id') as $r)
+    $ven[] = ['V-' . str_pad((string)$r['id'], 5, '0', STR_PAD_LEFT), $r['date'], $r['client_nom'], $r['client_tel'], $r['pnom'], (int)$r['quantite'], (int)$r['prix'],
+      (int)$r['quantite'] * (int)$r['prix'], (int)$r['remise'], (int)$r['total'], $r['mode'], (int)$r['quantite'] * ((int)$r['prix'] - (int)$r['cout'])];
+  return ['Étudiants' => $etu, 'Paiements' => $pai, 'Présences' => $pre, 'Certificats' => $cer, 'Groupes' => $grp, 'Produits' => $pro, 'Ventes' => $ven];
 }
 function sheets_push(): array {
   $url = (string)meta_get('sheets_url');
