@@ -11,6 +11,11 @@ rsync -az --delete --exclude "img/video/" -e "$SSH" assets/ "$SSH_TARGET:$SITE_D
 # Espace admin et API (les données vivent hors du site : ~/gysma-data)
 rsync -az --delete -e "$SSH" api/ "$SSH_TARGET:$SITE_DIR/api/"
 rsync -az --delete -e "$SSH" admin/ "$SSH_TARGET:$SITE_DIR/admin/"
+# Dépendances PHP (SDK Claude) : installées en local avec « composer install --no-dev », jamais accessibles par le web
+if [ -f vendor/autoload.php ]; then
+  rsync -az --delete -e "$SSH" vendor/ "$SSH_TARGET:$SITE_DIR/vendor/"
+  rsync -az -e "$SSH" scripts/htaccess-vendor "$SSH_TARGET:$SITE_DIR/vendor/.htaccess"
+fi
 # Nouvelle version de admin.js / admin.css à chaque déploiement (contre le cache Cloudflare)
 $SSH "$SSH_TARGET" "sed -i 's/?v=[A-Za-z0-9]*\"/?v=$(date +%Y%m%d%H%M%S)\"/g' $SITE_DIR/admin/index.html"
 # Dossiers écrits par l'admin : jamais écrasés par le déploiement, seulement protégés

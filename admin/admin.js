@@ -46,6 +46,7 @@ const ICONS = {
   award: '<circle cx="12" cy="9" r="5.5"/><path d="M8.5 13.5L7 22l5-2.6 5 2.6-1.5-8.5"/>',
   box: '<path d="M3.5 7.5L12 3l8.5 4.5v9L12 21l-8.5-4.5z"/><path d="M3.5 7.5L12 12l8.5-4.5M12 12v9"/>',
   cart: '<path d="M3 4h2.5l2.2 11h10.6l2-8H6.6"/><circle cx="9.5" cy="19" r="1.5"/><circle cx="17" cy="19" r="1.5"/>',
+  spark: '<path d="M12 3l1.8 5.2L19 10l-5.2 1.8L12 17l-1.8-5.2L5 10l5.2-1.8z"/><path d="M19 15l.8 2.2L22 18l-2.2.8L19 21l-.8-2.2L16 18l2.2-.8z"/>',
   gear: '<circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 00.3 1.8l.1.1a2 2 0 11-2.8 2.8l-.1-.1a1.7 1.7 0 00-1.8-.3 1.7 1.7 0 00-1 1.5V21a2 2 0 11-4 0v-.1a1.7 1.7 0 00-1.1-1.5 1.7 1.7 0 00-1.8.3l-.1.1a2 2 0 11-2.8-2.8l.1-.1a1.7 1.7 0 00.3-1.8 1.7 1.7 0 00-1.5-1H3a2 2 0 110-4h.1a1.7 1.7 0 001.5-1.1 1.7 1.7 0 00-.3-1.8l-.1-.1a2 2 0 112.8-2.8l.1.1a1.7 1.7 0 001.8.3H9a1.7 1.7 0 001-1.5V3a2 2 0 114 0v.1a1.7 1.7 0 001 1.5 1.7 1.7 0 001.8-.3l.1-.1a2 2 0 112.8 2.8l-.1.1a1.7 1.7 0 00-.3 1.8V9a1.7 1.7 0 001.5 1H21a2 2 0 110 4h-.1a1.7 1.7 0 00-1.5 1z"/>'
 };
 const svg = (k, s = 18) => '<svg viewBox="0 0 24 24" width="' + s + '" height="' + s + '" aria-hidden="true">' + ICONS[k] + "</svg>";
@@ -120,6 +121,7 @@ $$("#nav a").forEach(a => a.insertAdjacentHTML("afterbegin", svg(a.dataset.ico))
 const VIEWS = {};
 const TITLES = { tableau: "Tableau de bord", demandes: "Demandes", clients: "Étudiants", groupes: "Groupes et présences", paiements: "Paiements", certificats: "Certificats",
   stock: "Produits et stock", ventes: "Ventes",
+  saisie: "Saisie intelligente",
   formations: "Formations", sessions: "Sessions",
   videos: "Vidéos", avis: "Avis vocaux", articles: "Actualités", reglages: "Réglages" };
 function route() {
@@ -1115,6 +1117,137 @@ VIEWS.ventes = async view => {
   load().catch(e => toast(e.message, true));
 };
 
+/* ---------- Saisie intelligente : un texte libre → fiches étudiants / produits à vérifier puis insérer ---------- */
+const SAISIE_EX = "Ex. : Salma Bennani, 0661 22 33 44, de Casablanca, veut s’inscrire en aide-soignante, bac +2, elle passera payer 2000 dh lundi.\n" +
+  "Reçu 12 crèmes solaires SPF50 La Roche, achat 95 dh, à vendre 180 dh.";
+const SA_CLIENT_KEYS = ["nom", "tel", "email", "cin", "naissance", "sexe", "nationalite", "ville", "adresse", "niveau", "profil", "formation", "groupe_id", "statut", "montant", "notes"];
+const saFields = type => type === "client" ? ETU_FIELDS().filter(f => SA_CLIENT_KEYS.includes(f.k)) : PRODUIT_FIELDS(true);
+
+VIEWS.saisie = async view => {
+  await loadGroupes().catch(() => {});
+  view.innerHTML = '<div id="sa-setup"></div><div class="card sa-card"><div id="sa-warn" class="sa-warn" hidden></div>' +
+    '<label class="sa-label" for="sa-texte"><b>Décrivez les étudiants ou les produits à ajouter</b><span class="muted small"> : notes, message WhatsApp, facture… Claude repère les informations et prépare les fiches. Rien n’est enregistré avant votre validation.</span></label>' +
+    '<textarea id="sa-texte" rows="7" placeholder="' + esc(SAISIE_EX) + '"></textarea>' +
+    '<div class="sa-bar"><span class="muted small" id="sa-n">0 / 8000</span><button type="button" class="btn" id="sa-clear">Effacer</button><button type="button" class="btn primary" id="sa-go">Analyser le texte</button></div></div>' +
+    '<div id="sa-res"></div>';
+  const ta = $("#sa-texte"), warn = $("#sa-warn");
+  try { ta.value = sessionStorage.getItem("gs-saisie") || ""; } catch { /* */ }
+  const count = () => { $("#sa-n").textContent = ta.value.length + " / 8000"; try { sessionStorage.setItem("gs-saisie", ta.value); } catch { /* */ } };
+  ta.oninput = count; count();
+  $("#sa-clear").onclick = () => { ta.value = ""; count(); warn.hidden = true; $("#sa-res").innerHTML = ""; ta.focus(); };
+  let C = { sdk: true, cle: true };
+  try { C = await api("saisie.config"); } catch { /* */ }
+  if (!C.sdk || !C.cle) $("#sa-setup").innerHTML = '<div class="card sa-alert"><b>À configurer avant la première utilisation :</b><ul>' +
+    (!C.sdk ? "<li>le module Claude (SDK) doit être installé sur le serveur ;</li>" : "") +
+    (!C.cle ? '<li>ajoutez votre clé API Claude dans <a href="#reglages">Réglages</a>.</li>' : "") + "</ul></div>";
+
+  let fiches = [];
+  function showWarn(nonCompris) {
+    const lines = [];
+    const nc = fiches.filter(f => f.type === "client").length, np = fiches.length - nc;
+    fiches.forEach((f, i) => {
+      const nom = f.data.nom || (f.type === "client" ? "Étudiant sans nom" : "Produit sans nom");
+      if (f.manque.length) lines.push('<li class="bad"><b>Fiche ' + (i + 1) + " · " + esc(nom) + "</b> : il manque " + esc(f.manque.join(", ")) + ".</li>");
+      if (f.doublon) lines.push('<li><b>Fiche ' + (i + 1) + " · " + esc(nom) + "</b> : existe déjà (" + esc(f.doublon.nom) + ").</li>");
+    });
+    (nonCompris || []).forEach(t => lines.push('<li>Passage non compris : « ' + esc(t) + " »</li>"));
+    warn.innerHTML = '<p class="sa-sum">' + (fiches.length ? "<b>" + fiches.length + " fiche" + (fiches.length > 1 ? "s" : "") + " détectée" + (fiches.length > 1 ? "s" : "") + "</b> : " +
+      [nc ? nc + " étudiant" + (nc > 1 ? "s" : "") : "", np ? np + " produit" + (np > 1 ? "s" : "") : ""].filter(Boolean).join(", ") : "<b>Aucune fiche détectée</b> dans ce texte.") +
+      (lines.length ? " · ⚠ " + lines.length + " point" + (lines.length > 1 ? "s" : "") + " à vérifier" : " · tout est complet ✓") + "</p>" + (lines.length ? "<ul>" + lines.join("") + "</ul>" : "");
+    warn.className = "sa-warn" + (lines.length ? " has" : " ok");
+    warn.hidden = false;
+  }
+  function card(f, i) {
+    const F = saFields(f.type);
+    const obj = Object.assign(f.type === "client" ? { statut: "nouveau" } : { seuil: 3 }, f.data);
+    const tags = [
+      f.manque.length ? '<li class="bad">Il manque : <b>' + esc(f.manque.join(", ")) + "</b></li>" : "",
+      f.conseil.length ? '<li class="mid">À compléter si possible : ' + esc(f.conseil.join(", ")) + "</li>" : "",
+      ...f.alertes.map(a => "<li>" + esc(a) + "</li>")
+    ].join("");
+    const dup = f.doublon ? '<div class="sa-dup">Déjà dans la base : <b>' + esc(f.doublon.nom) + "</b>" + (f.doublon.detail ? ' <span class="muted">(' + esc(f.doublon.detail) + ")</span>" : "") +
+      (f.type === "client" ? ' <button type="button" class="btn sm" data-open>Ouvrir la fiche</button>'
+        : (f.data.stock_initial ? ' <button type="button" class="btn sm primary" data-addstock>Ajouter ' + f.data.stock_initial + " au stock existant</button>" : "") + ' <button type="button" class="btn sm" data-open>Ouvrir le produit</button>') + "</div>" : "";
+    return '<form class="card sa-fiche" data-i="' + i + '" novalidate><div class="card-head"><h2><span class="pill ' + (f.type === "client" ? "st-contacte" : "st-attente") + '">' + (f.type === "client" ? "Étudiant / client" : "Produit") + "</span> " +
+      esc(f.data.nom || "Sans nom") + '</h2><span class="sa-state"></span></div>' +
+      (f.extrait ? '<p class="sa-extrait">« ' + esc(f.extrait) + " »</p>" : "") + (tags ? '<ul class="sa-tags">' + tags + "</ul>" : "") + dup +
+      formFields(F, obj) +
+      '<p class="sa-acts"><button type="button" class="btn" data-skip>Ignorer</button>' + (f.doublon && f.type === "client" ? '<button type="button" class="btn primary" data-merge>Compléter la fiche existante</button>' : '<button type="button" class="btn primary" data-ins>Insérer</button>') + "</p></form>";
+  }
+  function draw(nonCompris) {
+    showWarn(nonCompris);
+    const ok = fiches.length > 1 ? '<p class="sa-all"><button type="button" class="btn primary" id="sa-all">Insérer toutes les fiches</button></p>' : "";
+    $("#sa-res").innerHTML = villesDatalist() + fiches.map(card).join("") + ok;
+    const fl = $("#sa-all"); if (fl) fl.onclick = async () => { for (const f of $$(".sa-fiche:not(.done):not(.skip)")) await insert(f, true); };
+  }
+  async function insert(form, quiet) {
+    const f = fiches[+form.dataset.i], F = saFields(f.type);
+    if (f.type === "produit" && missing(form, F)) return;
+    if (f.type === "client" && !form.elements.nom.value.trim() && !form.elements.tel.value.trim()) return toast("Indiquez au moins un nom ou un téléphone.", true);
+    const o = readFields(form, F, {});
+    try {
+      const r = f.type === "client"
+        ? await api("client.save", { body: { client: Object.assign({ id: 0 }, o) } })
+        : await api("produit.save", { body: { produit: Object.assign({ id: 0 }, o) } });
+      done(form, f.type, r.id, f.type === "client" ? "Étudiant ajouté" : "Produit ajouté au stock");
+      if (!quiet) toast(f.type === "client" ? "Fiche étudiant créée." : "Produit créé.");
+    } catch (e) { toast((o.nom ? o.nom + " : " : "") + e.message, true); }
+  }
+  function done(form, type, id, label) {
+    form.classList.add("done");
+    $$("input,select,textarea,button", form).forEach(x => x.disabled = true);
+    $(".sa-state", form).innerHTML = '<span class="pill st-inscrit">✓ ' + esc(label) + '</span> <button type="button" class="btn sm" data-see="' + type + ":" + id + '">Voir</button>';
+  }
+  $("#sa-res").onclick = async e => {
+    const form = e.target.closest(".sa-fiche"); if (!form) return;
+    const f = fiches[+form.dataset.i];
+    const see = e.target.closest("[data-see]");
+    if (see) { const [t, id] = see.dataset.see.split(":"); return t === "client" ? openClient(+id) : openProduit(+id); }
+    if (e.target.closest("[data-ins]")) return insert(form);
+    if (e.target.closest("[data-merge]")) {   // n'écrase rien : remplit seulement les champs vides de la fiche existante
+      try {
+        const cur = (await api("client", { query: { id: f.doublon.id } })).client, o = readFields(form, saFields("client"), {});
+        const add = Object.keys(o).filter(k => k !== "statut" && (cur[k] === "" || cur[k] === null || cur[k] === 0 || cur[k] === undefined));
+        if (o.notes && cur.notes && !cur.notes.includes(o.notes)) { o.notes = cur.notes + "\n" + o.notes; add.push("notes"); }
+        const m = Object.assign({}, cur); add.forEach(k => m[k] = o[k]);
+        await run(api("client.save", { body: { client: m } }), add.length ? "Fiche complétée : " + add.length + " information(s) ajoutée(s)." : "Rien de nouveau à ajouter.");
+        done(form, "client", f.doublon.id, "Fiche existante complétée");
+      } catch { /* */ }
+      return;
+    }
+    if (e.target.closest("[data-skip]")) { form.classList.add("skip"); form.remove(); return; }
+    if (e.target.closest("[data-open]")) return f.type === "client" ? openClient(f.doublon.id) : openProduit(f.doublon.id);
+    if (e.target.closest("[data-addstock]")) {
+      try {
+        await run(api("stock.mouvement", { body: { produit_id: f.doublon.id, type: "entree", quantite: +f.data.stock_initial, prix: +(f.data.prix_achat || 0), note: f.data.fournisseur || "Saisie intelligente" } }), "Stock mis à jour.");
+        done(form, "produit", f.doublon.id, "+" + f.data.stock_initial + " en stock");
+      } catch { /* */ }
+    }
+  };
+  $("#sa-go").onclick = async () => {
+    const b = $("#sa-go");
+    if (!ta.value.trim()) { toast("Écrivez ou collez d’abord une description.", true); return ta.focus(); }
+    b.disabled = true; b.textContent = "Analyse en cours…";
+    $("#sa-res").innerHTML = '<p class="muted">Claude lit le texte et prépare les fiches (10 à 30 secondes)…</p>';
+    try {
+      const r = await api("saisie.analyser", { body: { texte: ta.value } });
+      fiches = r.fiches; draw(r.nonCompris);
+    } catch (e) { $("#sa-res").innerHTML = ""; warn.className = "sa-warn has"; warn.innerHTML = '<p class="sa-sum"><b>Analyse impossible</b> : ' + esc(e.message) + "</p>"; warn.hidden = false; }
+    b.disabled = false; b.textContent = "Analyser le texte";
+  };
+};
+async function claudeCard() {
+  const box = $("#ai-card"); if (!box) return;
+  let C; try { C = await api("saisie.config"); } catch (e) { box.innerHTML = "<h2>Claude (saisie intelligente)</h2><p class=\"err\">" + esc(e.message) + "</p>"; return; }
+  box.innerHTML = '<h2>Claude : saisie intelligente</h2><p class="muted" style="margin-top:0">La page <a href="#saisie">Saisie intelligente</a> envoie le texte que vous écrivez à Claude (Anthropic) pour préparer les fiches. ' +
+    "Créez une clé sur <b>platform.claude.com</b> › API Keys, puis collez-la ici. Elle reste sur le serveur et n’est jamais affichée en entier.</p>" +
+    (C.sdk ? "" : '<p class="err small">Le module Claude n’est pas encore installé sur le serveur.</p>') +
+    '<div class="fields"><label class="full"><span>Clé API Claude' + (C.cle ? ' <span class="hint">(actuelle : ' + esc(C.cleMasquee) + ")</span>" : "") + '</span><input type="password" id="ai-key" autocomplete="off" placeholder="sk-ant-…"></label></div>' +
+    '<p style="margin:14px 0 0;display:flex;gap:8px;flex-wrap:wrap"><button type="button" class="btn primary" id="ai-save">Enregistrer la clé</button>' + (C.cle ? '<button type="button" class="btn danger" id="ai-del">Retirer la clé</button>' : "") + "</p>";
+  $("#ai-save").onclick = async () => { const k = $("#ai-key").value.trim(); if (!k) return toast("Collez la clé API.", true); try { await run(api("saisie.cle", { body: { cle: k } }), "Clé enregistrée."); claudeCard(); } catch { /* */ } };
+  const del = $("#ai-del"); if (del) del.onclick = async () => { if (!await confirmBox("Retirer la clé API Claude ? La saisie intelligente ne fonctionnera plus.", "Retirer")) return; await run(api("saisie.cle", { body: { cle: "" } }), "Clé retirée."); claudeCard(); };
+}
+
 /* ---------- Éditeur de liste générique (formations, sessions, vidéos, avis, articles) ---------- */
 function listEditor(view, cfg) {
   const key = cfg.key;
@@ -1397,8 +1530,9 @@ VIEWS.reglages = view => {
     '<label>Mot de passe actuel<input type="password" name="old" autocomplete="current-password" required></label>' +
     '<label>Nouveau mot de passe <span class="hint">(10 caractères minimum)</span><input type="password" name="new" autocomplete="new-password" minlength="10" required></label></div>' +
     '<p style="margin:16px 0 0"><button type="submit" class="btn">Changer le mot de passe</button></p></form>' +
-    '<div class="card" id="gs-card"><h2>Google Sheets</h2><p class="muted">Chargement…</p></div>';
-  sheetsCard();
+    '<div class="card" id="gs-card"><h2>Google Sheets</h2><p class="muted">Chargement…</p></div>' +
+    '<div class="card" id="ai-card"><h2>Claude : saisie intelligente</h2><p class="muted">Chargement…</p></div>';
+  sheetsCard(); claudeCard();
   $("#set-form").onsubmit = async e => {
     e.preventDefault();
     const f = e.target; if (missing(f, F)) return;

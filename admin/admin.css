@@ -248,3 +248,23 @@ code{background:var(--surface-2);border-radius:5px;padding:.05em .35em;font-size
 }
 .avatar svg{fill:none;stroke:currentColor;stroke-width:1.6;stroke-linejoin:round;stroke-linecap:round}
 td.nowrap{white-space:nowrap}
+
+/* ---------- Saisie intelligente ---------- */
+.sa-card{display:grid;gap:10px}
+.sa-label{display:block} .sa-label b{display:block;margin-bottom:2px}
+#sa-texte{width:100%;min-height:150px;font:inherit;line-height:1.5}
+.sa-bar{display:flex;gap:8px;align-items:center;justify-content:flex-end} .sa-bar .muted{margin-right:auto}
+.sa-warn{border-radius:12px;padding:12px 14px;font-size:.92rem}
+.sa-warn.has{background:#FDF1E6;color:#7A3B00;border:1px solid #F3D3AE}
+.sa-warn.ok{background:#E6F4EC;color:#11643F;border:1px solid #BFE3CD}
+.sa-warn p{margin:0} .sa-warn ul{margin:6px 0 0;padding-left:20px;display:grid;gap:3px}
+.sa-warn li.bad{color:#9A2A14}
+.sa-alert{background:#FDF1E6;border:1px solid #F3D3AE} .sa-alert ul{margin:6px 0 0;padding-left:20px}
+.sa-fiche{display:grid;gap:12px} .sa-fiche h2{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.sa-fiche.done{opacity:.75}
+.sa-extrait{margin:0;font-style:italic;color:var(--ink-soft);font-size:.9rem;border-left:3px solid var(--line);padding-left:10px}
+.sa-tags{margin:0;padding:10px 12px 10px 30px;border-radius:10px;background:#FAF7F2;display:grid;gap:4px;font-size:.9rem}
+.sa-tags .bad{color:#9A2A14} .sa-tags .mid{color:#9A4A00}
+.sa-dup{background:#E3EAFB;border-radius:10px;padding:10px 12px;font-size:.9rem;display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.sa-acts{margin:0;display:flex;gap:8px;justify-content:flex-end}
+.sa-all{display:flex;justify-content:flex-end;margin:0}

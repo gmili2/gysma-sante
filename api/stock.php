@@ -199,5 +199,5 @@ case 'stock.csv': {
   exit;
 }
 
-default: fail('Action inconnue.', 404);
+default: require __DIR__ . '/saisie.php';
 }

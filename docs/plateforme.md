@@ -39,6 +39,7 @@ Ce document répond aux points 9 (hébergement) et 10 (architecture) du cahier d
 | Finance | `paiement.*`, `paiements` | Versements datés. Le total payé, le reste et le statut (payé, partiel, non payé) se calculent seuls. |
 | Certificats | `certificat.*` | Type, statut (en attente ou délivré), date de délivrance, date de remise. |
 | Stock et ventes | `api/stock.php` : `produit.*`, `stock.mouvement`, `vente.*` | Produits vendus aux clients : stock calculé à partir des mouvements (entrées, ventes, sorties, inventaires), alertes de stock bas, ventes avec marge et reçu. |
+| Saisie intelligente | `api/saisie.php` | Texte libre → fiches étudiants / produits proposées par Claude, avec avertissements (champs manquants, doublons) avant insertion. |
 | Intégrations | `sheets.*`, pixels dans `app.js` | Copie vers Google Sheets, événements Meta et TikTok, liens WhatsApp. |
 
 Chaque module est un groupe d'actions de l'API, autour d'une seule base. Cela permet de déplacer un module plus tard sans toucher aux autres, par exemple sortir la finance vers un logiciel comptable.
