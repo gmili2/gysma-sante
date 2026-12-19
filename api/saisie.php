@@ -177,5 +177,5 @@ case 'saisie.analyser': {
   $r = saisie_appel($texte);
   out(['ok' => true, 'fiches' => saisie_verifier($r), 'nonCompris' => array_values(array_filter(array_map('strval', (array)($r['non_compris'] ?? []))))]);
 }
-default: fail('Action inconnue.', 404);
+default: require __DIR__ . '/appels.php';
 }

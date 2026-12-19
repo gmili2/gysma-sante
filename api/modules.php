@@ -46,6 +46,7 @@ case 'dashboard': {
     'ventesMois' => (int)q('SELECT COALESCE(SUM(total),0) FROM ventes WHERE substr(date,1,7)=?', [$mois])->fetchColumn(),
     'stockBas' => q('SELECT id, nom, stock, seuil FROM produits WHERE archive=0 AND stock<=seuil ORDER BY stock, nom LIMIT 8')->fetchAll(),
     'nbProduits' => (int)q('SELECT COUNT(*) FROM produits WHERE archive=0')->fetchColumn(),
+    'rappelsDus' => (int)q("SELECT COUNT(*) FROM appels a JOIN campagnes k ON k.id=a.campagne_id WHERE k.archive=0 AND a.statut='rappeler' AND a.rappel_le<>'' AND a.rappel_le<=?", [date('Y-m-d\TH:i')])->fetchColumn(),
     'certifsAttente' => (int)q("SELECT COUNT(*) FROM certificats WHERE statut='attente'")->fetchColumn(),
     'seancesAujourdhui' => q("SELECT s.*, g.nom gnom, g.formation, g.formateur FROM seances s JOIN groupes g ON g.id=s.groupe_id WHERE s.date=date('now','localtime') ORDER BY s.debut")->fetchAll(),
     'top' => q("SELECT formation, COUNT(*) n FROM demandes WHERE ts>? AND formation<>'' GROUP BY formation ORDER BY n DESC LIMIT 8", [$d30])->fetchAll(),
@@ -87,6 +88,7 @@ case 'client': {
     'demandes' => q('SELECT * FROM demandes WHERE client_id=? ORDER BY ts DESC', [$id])->fetchAll(),
     'paiements' => q('SELECT * FROM paiements WHERE client_id=? ORDER BY date DESC, id DESC', [$id])->fetchAll(),
     'certificats' => q('SELECT * FROM certificats WHERE client_id=? ORDER BY id DESC', [$id])->fetchAll(),
+    'appels' => q('SELECT l.*, k.nom campagne FROM appel_log l LEFT JOIN campagnes k ON k.id=l.campagne_id WHERE l.client_id=? ORDER BY l.ts DESC', [$id])->fetchAll(),
     'presences' => q('SELECT s.id seance_id, s.date, s.debut, s.fin, s.sujet, g.nom gnom, p.statut FROM seances s JOIN groupes g ON g.id=s.groupe_id
       LEFT JOIN presences p ON p.seance_id=s.id AND p.client_id=? WHERE s.groupe_id=(SELECT groupe_id FROM clients WHERE id=?)
          OR s.id IN (SELECT seance_id FROM presences WHERE client_id=?) ORDER BY s.date, s.debut', [$id, $id, $id])->fetchAll()]);

@@ -47,6 +47,7 @@ const ICONS = {
   box: '<path d="M3.5 7.5L12 3l8.5 4.5v9L12 21l-8.5-4.5z"/><path d="M3.5 7.5L12 12l8.5-4.5M12 12v9"/>',
   cart: '<path d="M3 4h2.5l2.2 11h10.6l2-8H6.6"/><circle cx="9.5" cy="19" r="1.5"/><circle cx="17" cy="19" r="1.5"/>',
   spark: '<path d="M12 3l1.8 5.2L19 10l-5.2 1.8L12 17l-1.8-5.2L5 10l5.2-1.8z"/><path d="M19 15l.8 2.2L22 18l-2.2.8L19 21l-.8-2.2L16 18l2.2-.8z"/>',
+  phone: '<path d="M5 3.5h3.5l1.6 4.2-2.2 1.4a11 11 0 006 6l1.4-2.2 4.2 1.6V18a2 2 0 01-2 2A16.5 16.5 0 013 5.5a2 2 0 012-2z"/>',
   gear: '<circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 00.3 1.8l.1.1a2 2 0 11-2.8 2.8l-.1-.1a1.7 1.7 0 00-1.8-.3 1.7 1.7 0 00-1 1.5V21a2 2 0 11-4 0v-.1a1.7 1.7 0 00-1.1-1.5 1.7 1.7 0 00-1.8.3l-.1.1a2 2 0 11-2.8-2.8l.1-.1a1.7 1.7 0 00.3-1.8 1.7 1.7 0 00-1.5-1H3a2 2 0 110-4h.1a1.7 1.7 0 001.5-1.1 1.7 1.7 0 00-.3-1.8l-.1-.1a2 2 0 112.8-2.8l.1.1a1.7 1.7 0 001.8.3H9a1.7 1.7 0 001-1.5V3a2 2 0 114 0v.1a1.7 1.7 0 001 1.5 1.7 1.7 0 001.8-.3l.1-.1a2 2 0 112.8 2.8l-.1.1a1.7 1.7 0 00-.3 1.8V9a1.7 1.7 0 001.5 1H21a2 2 0 110 4h-.1a1.7 1.7 0 00-1.5 1z"/>'
 };
 const svg = (k, s = 18) => '<svg viewBox="0 0 24 24" width="' + s + '" height="' + s + '" aria-hidden="true">' + ICONS[k] + "</svg>";
@@ -122,6 +123,7 @@ const VIEWS = {};
 const TITLES = { tableau: "Tableau de bord", demandes: "Demandes", clients: "Étudiants", groupes: "Groupes et présences", paiements: "Paiements", certificats: "Certificats",
   stock: "Produits et stock", ventes: "Ventes",
   saisie: "Saisie intelligente",
+  appels: "Appels",
   formations: "Formations", sessions: "Sessions",
   videos: "Vidéos", avis: "Avis vocaux", articles: "Actualités", reglages: "Réglages" };
 function route() {
@@ -358,6 +360,7 @@ VIEWS.tableau = async view => {
       '<a class="kpi" href="#paiements?tab=soldes"><b>' + money(d.reste) + "</b><span>reste à encaisser</span></a>" +
       '<a class="kpi" href="#groupes"><b>' + (d.tauxPresence === null ? "—" : d.tauxPresence + " %") + "</b><span>taux de présence</span></a>" +
       '<a class="kpi" href="#certificats"><b>' + d.certifsAttente + "</b><span>certificats en attente</span></a>" +
+      (d.rappelsDus ? '<a class="kpi alert" href="#appels"><b>' + d.rappelsDus + "</b><span>rappel" + (d.rappelsDus > 1 ? "s" : "") + " à faire maintenant</span></a>" : "") +
       (d.nbProduits ? '<a class="kpi" href="#ventes"><b>' + money(d.ventesMois) + "</b><span>ventes de produits ce mois-ci</span></a>" +
         '<a class="kpi' + (d.stockBas.length ? " alert" : "") + '" href="#stock?filtre=bas"><b>' + d.stockBas.length + "</b><span>produit" + (d.stockBas.length > 1 ? "s" : "") + " à commander</span></a>" : "") +
     "</div>" +
@@ -566,10 +569,12 @@ async function openClient(id, reload) {
     $$("[data-cedit]", form).forEach(b => b.onclick = () => editCertificat(data.certificats.find(x => x.id === +b.dataset.cedit), refreshInModal));
     // Historique
     $('[data-pane="hist"]', form).innerHTML = '<p class="muted small" style="margin:0">Fiche créée le ' + fmtTs(cl.created).split(" · ")[0] + " · origine : " +
-      esc({ inscription: "inscription en ligne", formulaire: "formulaire du site", membre: "espace membre", clic: "clic WhatsApp", admin: "ajout manuel" }[cl.source] || cl.source) + "</p>" +
+      esc({ inscription: "inscription en ligne", formulaire: "formulaire du site", membre: "espace membre", clic: "clic WhatsApp", admin: "ajout manuel", import: "fichier importé (liste d’appels)" }[cl.source] || cl.source) + "</p>" +
       (data.demandes.length ? '<ul class="timeline">' + data.demandes.map(d => "<li><b>" + fmtTs(+d.ts) + "</b> · " + esc(d.type === "clic" ? d.label || "Clic WhatsApp" : TYPES_D[d.type] || d.type) +
         (d.formation ? " · " + esc(d.formation) : "") + (d.session ? ' <span class="muted">(' + esc(d.session) + ")</span>" : "") +
-        (d.message && d.type !== "clic" ? '<div class="muted">' + esc(d.message) + "</div>" : "") + "</li>").join("") + "</ul>" : '<p class="muted small">Aucune demande enregistrée.</p>');
+        (d.message && d.type !== "clic" ? '<div class="muted">' + esc(d.message) + "</div>" : "") + "</li>").join("") + "</ul>" : '<p class="muted small">Aucune demande enregistrée.</p>') +
+      (data.appels && data.appels.length ? '<h4 style="margin:14px 0 6px">Appels</h4><ul class="timeline">' + data.appels.map(h => "<li><b>" + fmtTs(+h.ts) + "</b> · " + resPill(h.resultat) +
+        (h.resultat.startsWith("rappeler ") ? " " + esc(fmtRappel(h.resultat.slice(9))) : "") + (h.campagne ? ' <span class="muted">· ' + esc(h.campagne) + "</span>" : "") + (h.note ? '<div class="muted">' + esc(h.note) + "</div>" : "") + "</li>").join("") + "</ul>" : "");
   }
   // Le certificat s'édite dans une 2e fenêtre : on rafraîchit la fiche ensuite
   async function refreshInModal() { await refresh(); showTab("cert"); }
@@ -1246,6 +1251,256 @@ async function claudeCard() {
     '<p style="margin:14px 0 0;display:flex;gap:8px;flex-wrap:wrap"><button type="button" class="btn primary" id="ai-save">Enregistrer la clé</button>' + (C.cle ? '<button type="button" class="btn danger" id="ai-del">Retirer la clé</button>' : "") + "</p>";
   $("#ai-save").onclick = async () => { const k = $("#ai-key").value.trim(); if (!k) return toast("Collez la clé API.", true); try { await run(api("saisie.cle", { body: { cle: k } }), "Clé enregistrée."); claudeCard(); } catch { /* */ } };
   const del = $("#ai-del"); if (del) del.onclick = async () => { if (!await confirmBox("Retirer la clé API Claude ? La saisie intelligente ne fonctionnera plus.", "Retirer")) return; await run(api("saisie.cle", { body: { cle: "" } }), "Clé retirée."); claudeCard(); };
+}
+
+/* ---------- Appels : import CSV / Excel puis enchaînement des appels un par un ---------- */
+const RES = {
+  interesse: ["Intéressé", "st-contacte"], inscrit: ["Inscrit", "st-inscrit"], rappeler: ["À rappeler", "st-attente"],
+  pas_reponse: ["Pas de réponse", "st-nouveau"], pas_interesse: ["Pas intéressé", "st-perdu"], faux_numero: ["Faux numéro", "st-refuse"], a_appeler: ["À appeler", "st-termine"]
+};
+const apReste = s => { const rel = s.restant - s.statuts.a_appeler; return (s.statuts.a_appeler ? " · " + s.statuts.a_appeler + " à appeler" : "") + (rel > 0 ? " · " + rel + " à relancer" : ""); };
+const resPill = r => { const k = String(r || "").split(" ")[0]; const x = RES[k] || [k, ""]; return '<span class="pill ' + x[1] + '">' + esc(x[0]) + "</span>"; };
+const fmtRappel = s => { if (!s) return ""; const [d, h] = s.split("T"); return (d === todayStr() ? "aujourd’hui" : fmtD(d)) + " à " + h.replace(":", "h"); };
+const localDT = d => d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0") + "-" + String(d.getDate()).padStart(2, "0") + "T" + String(d.getHours()).padStart(2, "0") + ":" + String(d.getMinutes()).padStart(2, "0");
+
+/* Lecture des fichiers : CSV (séparateur ; , ou tabulation) et Excel .xlsx (zip lu sans bibliothèque) */
+function parseCSV(text) {
+  text = text.replace(/^﻿/, "");
+  const first = text.split(/\r?\n/)[0] || "";
+  const sep = [";", ",", "\t"].map(s => [s, first.split(s).length]).sort((a, b) => b[1] - a[1])[0][0];
+  const rows = []; let row = [], cell = "", q = false;
+  for (let i = 0; i < text.length; i++) {
+    const c = text[i];
+    if (q) { if (c === '"') { if (text[i + 1] === '"') { cell += '"'; i++; } else q = false; } else cell += c; }
+    else if (c === '"') q = true;
+    else if (c === sep) { row.push(cell); cell = ""; }
+    else if (c === "\n" || c === "\r") { if (c === "\r" && text[i + 1] === "\n") i++; row.push(cell); rows.push(row); row = []; cell = ""; }
+    else cell += c;
+  }
+  if (cell !== "" || row.length) { row.push(cell); rows.push(row); }
+  return rows.filter(r => r.some(x => String(x).trim()));
+}
+async function unzip(buf) {
+  const v = new DataView(buf), u8 = new Uint8Array(buf), files = {};
+  let e = buf.byteLength - 22;
+  while (e >= 0 && v.getUint32(e, true) !== 0x06054b50) e--;
+  if (e < 0) throw new Error("Fichier Excel illisible.");
+  let p = v.getUint32(e + 16, true);
+  const n = v.getUint16(e + 10, true), dec = new TextDecoder();
+  for (let i = 0; i < n; i++) {
+    const method = v.getUint16(p + 10, true), size = v.getUint32(p + 20, true), nl = v.getUint16(p + 28, true), xl = v.getUint16(p + 30, true), cl = v.getUint16(p + 32, true), off = v.getUint32(p + 42, true);
+    const name = dec.decode(u8.subarray(p + 46, p + 46 + nl));
+    files[name] = { method, size, off };
+    p += 46 + nl + xl + cl;
+  }
+  return async name => {
+    const f = files[name]; if (!f) return null;
+    const start = f.off + 30 + v.getUint16(f.off + 26, true) + v.getUint16(f.off + 28, true);
+    const data = u8.subarray(start, start + f.size);
+    if (f.method === 0) return dec.decode(data);
+    const s = new Blob([data]).stream().pipeThrough(new DecompressionStream("deflate-raw"));
+    return await new Response(s).text();
+  };
+}
+async function parseXLSX(buf) {
+  const get = await unzip(buf), dom = s => new DOMParser().parseFromString(s, "application/xml");
+  const shared = [];
+  const ss = await get("xl/sharedStrings.xml");
+  if (ss) dom(ss).querySelectorAll("si").forEach(si => shared.push([...si.getElementsByTagName("t")].map(t => t.textContent).join("")));
+  // Première feuille du classeur (dans l'ordre des onglets)
+  let path = "xl/worksheets/sheet1.xml";
+  const wb = await get("xl/workbook.xml"), rels = await get("xl/_rels/workbook.xml.rels");
+  if (wb && rels) {
+    const sh = dom(wb).getElementsByTagName("sheet")[0];
+    const rid = sh && (sh.getAttribute("r:id") || sh.getAttributeNS("http://schemas.openxmlformats.org/officeDocument/2006/relationships", "id"));
+    const rel = rid && [...dom(rels).getElementsByTagName("Relationship")].find(r => r.getAttribute("Id") === rid);
+    if (rel) path = "xl/" + rel.getAttribute("Target").replace(/^\/?xl\//, "").replace(/^\//, "");
+  }
+  const xml = await get(path); if (!xml) throw new Error("Aucune feuille trouvée dans le fichier Excel.");
+  const col = ref => { let n = 0; for (const ch of ref.replace(/\d+/g, "")) n = n * 26 + ch.charCodeAt(0) - 64; return n - 1; };
+  const rows = [];
+  [...dom(xml).getElementsByTagName("row")].forEach(r => {
+    const out = [];
+    [...r.getElementsByTagName("c")].forEach(c => {
+      const t = c.getAttribute("t"), vEl = c.getElementsByTagName("v")[0];
+      let val = t === "inlineStr" ? [...c.getElementsByTagName("t")].map(x => x.textContent).join("") : vEl ? vEl.textContent : "";
+      if (t === "s") val = shared[+val] ?? "";
+      else if (!t && /^\d+(\.\d+)?E\+\d+$/i.test(val)) val = String(Math.round(+val));   // 6.61E+08 → 661000000
+      out[col(c.getAttribute("r") || "A1")] = val;
+    });
+    rows.push([...out].map(x => x ?? ""));
+  });
+  return rows.filter(r => r.some(x => String(x).trim()));
+}
+const COLS = [["nom", "Nom"], ["prenom", "Prénom"], ["tel", "Téléphone"], ["ville", "Ville"], ["formation", "Formation"], ["email", "E-mail"], ["profil", "Profession"], ["note", "Note"]];
+const COL_HINTS = { nom: /^(nom|name|nom complet|full ?name|client|candidat|etudiant)/, prenom: /^(prenom|first)/, tel: /(tel|phone|mobile|gsm|portable|numero|whatsapp|n°)/,
+  ville: /(ville|city|localite)/, formation: /(formation|cours|interet|interess|programme|specialite)/, email: /(mail|courriel)/, profil: /(profession|metier|profil|travail)/, note: /(note|remarque|comment|message)/ };
+function guessCols(header) {
+  const m = {}; const used = new Set();
+  COLS.forEach(([k]) => { const i = header.findIndex((h, j) => !used.has(j) && COL_HINTS[k].test(norm(h).trim())); if (i >= 0) { m[k] = i; used.add(i); } });
+  return m;
+}
+async function importAppels(after) {
+  const inp = document.createElement("input"); inp.type = "file"; inp.accept = ".csv,.xlsx,.txt,text/csv,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet";
+  inp.hidden = true; document.body.appendChild(inp);   // dans la page : certains navigateurs mobiles l'exigent
+  inp.onchange = async () => {
+    const file = inp.files[0]; inp.remove(); if (!file) return;
+    let rows;
+    try {
+      if (/\.xls$/i.test(file.name)) throw new Error("Ancien format .xls : ouvrez-le dans Excel et enregistrez-le en .xlsx ou .csv.");
+      rows = /\.xlsx$/i.test(file.name) ? await parseXLSX(await file.arrayBuffer()) : parseCSV(await file.text());
+    } catch (e) { return toast(e.message || "Fichier illisible.", true); }
+    if (!rows.length) return toast("Le fichier est vide.", true);
+    const width = Math.max(...rows.map(r => r.length));
+    let header = rows[0].map(String), hasHeader = !rows[0].some(x => String(x).replace(/\D/g, "").length >= 9);
+    if (!hasHeader) header = Array.from({ length: width }, (_, i) => "Colonne " + String.fromCharCode(65 + i));
+    let map = guessCols(header);
+    if (map.tel === undefined) { const i = [...Array(width).keys()].find(j => rows.slice(hasHeader ? 1 : 0, 20).some(r => String(r[j] || "").replace(/\D/g, "").length >= 9)); if (i !== undefined) map.tel = i; }
+    const data = rows.slice(hasHeader ? 1 : 0);
+    const opts = sel => '<option value="">— aucune —</option>' + header.map((h, i) => '<option value="' + i + '"' + (sel === i ? " selected" : "") + ">" + esc(h || "Colonne " + (i + 1)) + "</option>").join("");
+    const body = '<p class="muted" style="margin:0 0 12px">' + data.length + " ligne" + (data.length > 1 ? "s" : "") + " dans <b>" + esc(file.name) + "</b>. Vérifiez quelle colonne correspond à quoi :</p>" +
+      '<div class="fields"><label class="full"><span>Nom de la liste</span><input name="nom" value="' + esc(file.name.replace(/\.\w+$/, "")) + '"></label>' +
+      COLS.map(([k, l]) => '<label><span>' + l + (k === "tel" ? " *" : "") + '</span><select name="c_' + k + '">' + opts(map[k]) + "</select></label>").join("") +
+      '<label class="full"><span>Formation pour tout le monde (si la colonne est vide)</span><select name="fdef"><option value="">—</option>' + formationsList().map(n => "<option>" + esc(n) + "</option>").join("") + "</select></label></div>" +
+      '<div id="imp-prev"></div>';
+    const { d, f } = subModal("Importer une liste d’appels", body, "Importer et commencer", async form => {
+      const ix = k => form.elements["c_" + k].value === "" ? -1 : +form.elements["c_" + k].value;
+      if (ix("tel") < 0) { toast("Choisissez la colonne du téléphone.", true); return false; }
+      const lignes = data.map(r => { const o = {}; COLS.forEach(([k]) => { const i = ix(k); o[k] = i >= 0 ? String(r[i] ?? "").trim() : ""; });
+        o.nom = [o.prenom, o.nom].filter(Boolean).join(" "); delete o.prenom; return o; });
+      const res = await run(api("campagne.import", { body: { nom: form.elements.nom.value, formation: form.elements.fdef.value, lignes } }));
+      const n = res.resultat;
+      toast(n.crees + " fiche(s) créée(s), " + n.existants + " déjà connue(s)" + (n.ignores ? ", " + n.ignores + " sans numéro valide" : "") + (n.doublons ? ", " + n.doublons + " doublon(s)" : "") + ".");
+      after && after(res.id);
+    });
+    d.style.width = "min(720px, calc(100% - 24px))";
+    const prev = () => {
+      const ix = k => f.elements["c_" + k].value === "" ? -1 : +f.elements["c_" + k].value;
+      $("#imp-prev", d).innerHTML = '<p class="small muted" style="margin:14px 0 6px">Aperçu des 5 premières lignes :</p><div class="table-wrap"><table class="mini"><thead><tr><th>Nom</th><th>Téléphone</th><th>Ville</th><th>Formation</th></tr></thead><tbody>' +
+        data.slice(0, 5).map(r => { const g = k => ix(k) >= 0 ? String(r[ix(k)] ?? "") : ""; return "<tr><td>" + esc([g("prenom"), g("nom")].filter(Boolean).join(" ") || "—") + "</td><td>" + esc(g("tel") || "⚠ vide") + "</td><td>" + esc(g("ville")) + "</td><td>" + esc(g("formation")) + "</td></tr>"; }).join("") + "</tbody></table></div>";
+    };
+    f.addEventListener("change", prev); prev();
+  };
+  inp.click();
+}
+
+VIEWS.appels = async view => {
+  const cid = +S.params.get("liste") || 0;
+  if (cid) return sessionAppels(view, cid);
+  topActions('<button type="button" class="btn primary" id="ap-imp">⬆ <span>Importer un fichier (CSV, Excel)</span></button>');
+  $("#ap-imp").onclick = () => importAppels(id => location.hash = "#appels?liste=" + id);
+  view.innerHTML = '<p class="muted">Chargement…</p>';
+  const R = await api("campagnes");
+  const dus = R.rappels.filter(r => r.rappel_le <= R.maintenant);
+  view.innerHTML =
+    '<div class="card ap-help"><b>Comment ça marche :</b> importez un fichier Excel ou CSV avec une colonne de téléphones. Ouvrez ensuite l’admin <b>sur votre téléphone</b> et lancez la liste : chaque numéro s’ouvre dans le composeur, vous appuyez sur Appeler, vous notez le résultat, et le suivant s’ouvre tout seul.</div>' +
+    (R.rappels.length ? '<div class="card"><div class="card-head"><h2>Rappels prévus' + (dus.length ? ' <span class="pill st-refuse">' + dus.length + " à faire maintenant</span>" : "") + '</h2></div><ul class="bars">' +
+      R.rappels.map(r => "<li><span><b>" + esc(r.nom || r.tel) + '</b> <span class="muted">· ' + esc(r.campagne) + " · " + fmtRappel(r.rappel_le) + '</span></span><a class="btn sm' + (r.rappel_le <= R.maintenant ? " primary" : "") + '" href="#appels?liste=' + r.campagne_id + "&appel=" + r.id + '">Appeler</a></li>').join("") + "</ul></div>" : "") +
+    (R.campagnes.length ? '<div class="cards">' + R.campagnes.map(k => {
+      const s = k.stats, pct = s.total ? Math.round(s.faits / s.total * 100) : 0;
+      return '<div class="card gcard"><div class="card-head"><h2>' + esc(k.nom) + '</h2><span class="muted small">' + fmtTs(+k.created).split(" · ")[0] + "</span></div>" +
+        '<div class="ap-prog"><i style="width:' + pct + '%"></i></div><p class="small muted" style="margin:0">' + s.faits + " / " + s.total + " appelés" + apReste(s) + "</p>" +
+        '<p class="ap-chiffres">' + ["inscrit", "interesse", "rappeler", "pas_reponse", "pas_interesse"].filter(x => s.statuts[x]).map(x => resPill(x) + " " + s.statuts[x]).join(" ") + "</p>" +
+        '<p style="margin:0;display:flex;gap:8px;flex-wrap:wrap"><a class="btn primary" href="#appels?liste=' + k.id + '">' + (s.faits ? "Continuer" : "Commencer les appels") + '</a><a class="btn" href="#appels?liste=' + k.id + '&vue=liste">Voir la liste</a></p></div>';
+    }).join("") + "</div>" : '<p class="empty">Aucune liste d’appels. Importez un fichier pour commencer.</p>');
+};
+
+async function sessionAppels(view, cid) {
+  if (S.params.get("vue") === "liste") return listeAppels(view, cid);
+  topActions('<a class="btn" href="#appels">← <span>Listes</span></a><a class="btn" href="#appels?liste=' + cid + '&vue=liste">Voir la liste</a>');
+  let auto = true; try { auto = localStorage.getItem("gs-auto-appel") !== "0"; } catch { /* */ }
+  const sauf = []; let cur = null, timer = null;
+  const first = +S.params.get("appel") || 0;
+  async function load(id) {
+    clearInterval(timer);
+    view.innerHTML = '<p class="muted">Chargement…</p>';
+    const r = id ? await api("appel.get", { query: { id } }) : await api("appel.suivant", { query: { campagne: cid, sauf: sauf.join(",") } });
+    cur = r.appel; draw(r.stats);
+  }
+  function draw(st) {
+    const pct = st.total ? Math.round(st.faits / st.total * 100) : 0;
+    const head = '<div class="ap-top"><div class="ap-prog"><i style="width:' + pct + '%"></i></div><span class="small muted">' + st.faits + " / " + st.total + " appelés" + apReste(st) + "</span>" +
+      '<label class="check small"><input type="checkbox" id="ap-auto"' + (auto ? " checked" : "") + "> Ouvrir le numéro suivant automatiquement</label></div>";
+    if (!cur) {
+      view.innerHTML = head + '<div class="card ap-fin"><h2>' + (st.restant ? "Plus personne à appeler pour l’instant" : "Liste terminée 🎉") + "</h2><p class=\"muted\">" +
+        (st.restant ? "Les personnes sans réponse reviennent 2 heures après la dernière tentative, et les rappels à l’heure prévue." : "Tous les contacts ont été appelés.") +
+        '</p><p><a class="btn" href="#appels?liste=' + cid + '&vue=liste">Voir les résultats</a> <a class="btn" href="#appels">Toutes les listes</a></p></div>';
+      wireAuto(); return;
+    }
+    const c = cur, tel = String(c.tel || "");
+    view.innerHTML = head +
+      '<div class="card ap-card"><div class="ap-who"><h2>' + esc(c.nom || "Sans nom") + "</h2>" +
+      '<p class="muted">' + esc([c.ville, c.formation].filter(Boolean).join(" · ") || "Aucune autre information") + "</p>" +
+      (+c.tentatives ? '<p class="small">' + resPill(c.statut) + " · tentative n° " + (+c.tentatives + 1) + (c.rappel_le ? " · rappel prévu " + fmtRappel(c.rappel_le) : "") + "</p>" : "") +
+      (c.notes ? '<p class="ap-notes">' + esc(c.notes) + "</p>" : "") + "</div>" +
+      '<a class="ap-call" id="ap-call" href="tel:' + esc(tel.replace(/[^\d+]/g, "")) + '">📞 ' + esc(tel) + "</a>" +
+      '<p class="ap-count" id="ap-count" hidden></p>' +
+      '<div class="ap-res">' + ["interesse", "inscrit", "rappeler", "pas_reponse", "pas_interesse", "faux_numero"].map(k => '<button type="button" class="btn ap-' + k + '" data-res="' + k + '">' + RES[k][0] + "</button>").join("") + "</div>" +
+      '<div id="ap-rappel" class="ap-rappel" hidden><span>Rappeler :</span><button type="button" class="btn sm" data-in="60">dans 1 h</button><button type="button" class="btn sm" data-in="180">dans 3 h</button><button type="button" class="btn sm" data-in="demain">demain 10h</button><input type="datetime-local" id="ap-dt"><button type="button" class="btn sm primary" id="ap-dt-ok">OK</button></div>' +
+      '<div class="fields"><label class="full"><span>Note (facultatif)</span><input id="ap-note" placeholder="ex. disponible le samedi, veut le programme"></label>' +
+      '<label class="full"><span>Formation qui l’intéresse</span><select id="ap-form"><option value="">' + esc(c.formation || "—") + "</option>" + formationsList().filter(n => n !== c.formation).map(n => "<option>" + esc(n) + "</option>").join("") + "</select></label></div>" +
+      '<p class="ap-more"><button type="button" class="linkbtn" id="ap-skip">Passer ce contact</button> · <a class="linkbtn" target="_blank" rel="noopener" href="' + esc(waHref(tel, "Bonjour " + String(c.nom || "").split(" ")[0] + ", ")) + '">WhatsApp</a> · <button type="button" class="linkbtn" id="ap-fiche">Fiche complète</button></p>' +
+      (c.historique && c.historique.length ? '<ul class="timeline small">' + c.historique.map(h => "<li><b>" + fmtTs(+h.ts) + "</b> · " + resPill(h.resultat) + (h.note ? ' <span class="muted">' + esc(h.note) + "</span>" : "") + "</li>").join("") + "</ul>" : "") + "</div>";
+    wireAuto();
+    const send = async (res, rappel_le) => {
+      try { await run(api("appel.resultat", { body: { id: c.id, resultat: res, note: $("#ap-note").value, rappel_le: rappel_le || "", formation: $("#ap-form").value } }), RES[res][0] + " ✓"); } catch { return; }
+      await load(0); if (auto && cur) countdown();
+    };
+    $$("[data-res]", view).forEach(b => b.onclick = () => { if (b.dataset.res === "rappeler") { $("#ap-rappel").hidden = false; $("#ap-dt").value = localDT(new Date(Date.now() + 3600e3)); } else send(b.dataset.res); });
+    $$("#ap-rappel [data-in]", view).forEach(b => b.onclick = () => {
+      const d = new Date();
+      if (b.dataset.in === "demain") { d.setDate(d.getDate() + 1); d.setHours(10, 0, 0, 0); } else d.setMinutes(d.getMinutes() + +b.dataset.in);
+      send("rappeler", localDT(d));
+    });
+    $("#ap-dt-ok").onclick = () => { const v = $("#ap-dt").value; if (!v) return toast("Choisissez une date.", true); send("rappeler", v); };
+    $("#ap-skip").onclick = () => { sauf.push(c.id); load(0); };
+    $("#ap-fiche").onclick = () => openClient(+c.client_id);
+    $("#ap-call").onclick = () => clearInterval(timer);
+  }
+  function wireAuto() { const a = $("#ap-auto"); if (a) a.onchange = () => { auto = a.checked; try { localStorage.setItem("gs-auto-appel", auto ? "1" : "0"); } catch { /* */ } if (!auto) stopCount(); }; }
+  function stopCount() { clearInterval(timer); const p = $("#ap-count"); if (p) p.hidden = true; }
+  function countdown() {   // 3 secondes pour lire la fiche, puis le composeur s'ouvre
+    let n = 3; const p = $("#ap-count"); if (!p) return;
+    p.hidden = false; p.innerHTML = "Appel dans <b>" + n + '</b> s… <button type="button" class="linkbtn" id="ap-stop">Pause</button>';
+    $("#ap-stop").onclick = stopCount;
+    timer = setInterval(() => {
+      n--; const b = $("b", p); if (b) b.textContent = n;
+      if (n <= 0) { stopCount(); const a = $("#ap-call"); if (a) location.href = a.getAttribute("href"); }
+    }, 1000);
+  }
+  await load(first).catch(e => toast(e.message, true));
+}
+
+async function listeAppels(view, cid) {
+  const R = await api("campagne", { query: { id: cid } });
+  const k = R.campagne;
+  topActions('<a class="btn" href="#appels">← <span>Listes</span></a><a class="btn primary" href="#appels?liste=' + cid + '">📞 <span>Appeler</span></a>');
+  let filtre = "";
+  view.innerHTML = '<div class="toolbar"><div class="chips" id="al-f"><button type="button" class="chip" data-f="" aria-pressed="true">Tous <b>' + R.stats.total + "</b></button>" +
+    Object.keys(RES).filter(x => R.stats.statuts[x]).map(x => '<button type="button" class="chip" data-f="' + x + '" aria-pressed="false">' + RES[x][0] + " <b>" + R.stats.statuts[x] + "</b></button>").join("") + "</div></div>" +
+    '<div class="table-wrap"><table><thead><tr><th>Contact</th><th>Formation</th><th>Résultat</th><th>Note</th><th></th></tr></thead><tbody id="al-body"></tbody></table></div>' +
+    '<p style="display:flex;gap:8px;justify-content:flex-end;margin:14px 0 0"><button type="button" class="btn" id="al-ren">Renommer</button><button type="button" class="btn" id="al-arch">Archiver la liste</button><button type="button" class="btn danger" id="al-del">Supprimer la liste</button></p>';
+  const draw = () => {
+    const rows = R.appels.filter(a => !filtre || a.statut === filtre);
+    $("#al-body").innerHTML = rows.length ? rows.map(a => '<tr data-c="' + a.client_id + '"><td><b>' + esc(a.nom || "Sans nom") + '</b><span class="sub">' + esc([a.tel, a.ville].filter(Boolean).join(" · ")) + "</span></td><td>" + esc(a.formation || "—") +
+      "</td><td>" + resPill(a.statut) + (a.rappel_le ? '<span class="sub">' + fmtRappel(a.rappel_le) + "</span>" : "") + (+a.tentatives > 1 ? '<span class="sub">' + a.tentatives + " tentatives</span>" : "") + "</td><td>" + esc(a.note) +
+      '</td><td class="acts"><a class="btn sm" href="#appels?liste=' + cid + "&appel=" + a.id + '">Appeler</a>' + (a.statut !== "a_appeler" ? '<button type="button" class="btn sm" data-reset="' + a.id + '">Remettre à appeler</button>' : "") + "</td></tr>").join("")
+      : '<tr><td colspan="5" class="empty">Aucun contact.</td></tr>';
+  };
+  draw();
+  $("#al-f").onclick = e => { const b = e.target.closest("[data-f]"); if (!b) return; filtre = b.dataset.f; $$("#al-f .chip").forEach(c => c.setAttribute("aria-pressed", c === b)); draw(); };
+  $("#al-body").onclick = async e => {
+    const rs = e.target.closest("[data-reset]");
+    if (rs) { await run(api("appel.remettre", { body: { id: +rs.dataset.reset } }), "Remis dans la liste."); return route(); }
+    const tr = e.target.closest("tr[data-c]"); if (tr && !e.target.closest(".acts")) openClient(+tr.dataset.c, () => route());
+  };
+  $("#al-ren").onclick = () => subModal("Renommer la liste", '<div class="fields"><label class="full"><span>Nom</span><input name="n" value="' + esc(k.nom) + '"></label></div>', "Enregistrer", async f => {
+    await run(api("campagne.save", { body: { id: cid, nom: f.elements.n.value, archive: 0 } }), "Liste renommée."); route(); });
+  $("#al-arch").onclick = async () => { await run(api("campagne.save", { body: { id: cid, nom: k.nom, archive: 1 } }), "Liste archivée."); location.hash = "#appels"; };
+  $("#al-del").onclick = async () => {
+    if (!await confirmBox("Supprimer la liste « " + k.nom + " » ? Les fiches étudiants créées sont conservées.")) return;
+    await run(api("campagne.delete", { body: { id: cid } }), "Liste supprimée."); location.hash = "#appels";
+  };
 }
 
 /* ---------- Éditeur de liste générique (formations, sessions, vidéos, avis, articles) ---------- */

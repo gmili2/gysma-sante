@@ -2,6 +2,7 @@
 /* Gysma Santé : outils communs de l'API (base, sécurité, contenu public).
    Les données vivent HORS du dossier public : ~/gysma-data (base SQLite). */
 declare(strict_types=1);
+date_default_timezone_set('Africa/Casablanca');   // dates « du jour », rappels d'appels : heure du Maroc
 
 const SITE_ROOT = __DIR__ . '/..';
 const CONTENT_KEYS = ['settings', 'formations', 'sessions', 'videos', 'avis', 'articles'];
@@ -77,6 +78,17 @@ function db(): PDO {
       id INTEGER PRIMARY KEY, produit_id INTEGER NOT NULL REFERENCES produits(id) ON DELETE CASCADE, date TEXT NOT NULL,
       type TEXT NOT NULL, quantite INTEGER NOT NULL, prix INTEGER DEFAULT 0, vente_id INTEGER DEFAULT NULL, note TEXT DEFAULT '', created INTEGER);
     CREATE INDEX IF NOT EXISTS mvt_p ON mouvements(produit_id, date);
+    CREATE TABLE IF NOT EXISTS campagnes (id INTEGER PRIMARY KEY, created INTEGER, nom TEXT NOT NULL, archive INTEGER DEFAULT 0);
+    CREATE TABLE IF NOT EXISTS appels (
+      id INTEGER PRIMARY KEY, campagne_id INTEGER NOT NULL REFERENCES campagnes(id) ON DELETE CASCADE,
+      client_id INTEGER NOT NULL REFERENCES clients(id) ON DELETE CASCADE, ordre INTEGER DEFAULT 0,
+      statut TEXT DEFAULT 'a_appeler', tentatives INTEGER DEFAULT 0, rappel_le TEXT DEFAULT '', note TEXT DEFAULT '', updated INTEGER DEFAULT 0,
+      UNIQUE(campagne_id, client_id));
+    CREATE INDEX IF NOT EXISTS appels_c ON appels(campagne_id, statut, ordre);
+    CREATE TABLE IF NOT EXISTS appel_log (
+      id INTEGER PRIMARY KEY, ts INTEGER, client_id INTEGER NOT NULL REFERENCES clients(id) ON DELETE CASCADE,
+      campagne_id INTEGER REFERENCES campagnes(id) ON DELETE SET NULL, resultat TEXT, note TEXT DEFAULT '');
+    CREATE INDEX IF NOT EXISTS appel_log_c ON appel_log(client_id, ts);
   ");
   // Nouvelles colonnes de la fiche étudiant (bases créées avant ce module)
   $cols = array_column($pdo->query('PRAGMA table_info(clients)')->fetchAll(), 'name');
